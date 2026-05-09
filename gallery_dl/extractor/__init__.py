@@ -176,6 +176,7 @@ modules = [
     "nsfwalbum",
     "nudostar",
     "okporn",
+    "onlycomix",
     "onlyhaven",
     "paheal",
     "patreon",
