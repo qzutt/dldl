@@ -217,12 +217,14 @@ Description
 extractor.*.follow
 ------------------
 Type
-    `Format String`_
+    * `Format String`_
+    * `list` of `Format Strings`_
 Default
     ``null``
 Example
     * ``"{content}"``
     * ``"\fE body or html or text"``
+    * ``["{body}", "{html}", "{text}"]``
 Description
     Follow URLs in the given `Format String`_'s result and
     process them with child extractors.
@@ -516,7 +518,10 @@ extractor.*.sleep
 Type
     |Duration|_
 Default
+    ``5.0``
+        ``animepictures``
     ``0``
+        otherwise
 Description
     Number of seconds to sleep before each download.
 
@@ -604,6 +609,7 @@ Default
         ``[foolfuuka]:search`` |
         ``hdoujin``         |
         ``itaku``           |
+        ``[manganelo]``     |
         ``newgrounds``      |
         ``[nitter]``        |
         ``[philomena]``     |
@@ -623,6 +629,7 @@ Default
         ``xfolio``          |
         ``zerochan``
     ``"1.0"``
+        ``animepictures``   |
         ``furaffinity``     |
         ``rule34``
     ``"1.0-2.0"``
@@ -639,8 +646,7 @@ Default
     ``"3.0-6.0"``
         ``bilibili``        |
         ``exhentai``        |
-        ``[reactor]``       |
-        ``readcomiconline``
+        ``[reactor]``
     ``"6.0-6.1"``
         ``twibooru``
     ``"6.0-12.0"``
@@ -992,9 +998,11 @@ Description
     Supported browsers:
 
     * ``firefox``
+    * ``firefox/153``
     * ``firefox/140``
     * ``firefox/128``
     * ``chrome``
+    * ``chrome/150``
     * ``chrome/138``
     * ``chrome/111``
 
@@ -2524,6 +2532,16 @@ Description
 
     Use ``+`` as first character to `add` the given options to the
     `quality <extractor.civitai.quality_>`__ ones.
+
+
+extractor.civitai.quality-fallback
+----------------------------------
+Type
+    * ``string``
+Default
+    ``"transcode=true,original=true,quality=100"``
+Description
+    Video quality options to pass with video fallback URLs.
 
 
 extractor.civitai.search-models.token
@@ -4960,6 +4978,24 @@ Note
     Not supported by all ``moebooru`` instances.
 
 
+extractor.myfigurecollection.include
+------------------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``"user-pictures"``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``user-collections``
+    * ``user-pictures``
+    * ``user-albums``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
 extractor.naver-blog.videos
 ---------------------------
 Type
@@ -5869,32 +5905,6 @@ Description
     to download as mp4 videos.
 
 
-extractor.readcomiconline.captcha
----------------------------------
-Type
-    ``string``
-Default
-    ``"stop"``
-Description
-    Controls how to handle redirects to CAPTCHA pages.
-
-    ``"stop``
-        Stop the current extractor run.
-    ``"wait``
-        Ask the user to solve the CAPTCHA and wait.
-
-
-extractor.readcomiconline.quality
----------------------------------
-Type
-    ``string``
-Default
-    ``"auto"``
-Description
-    Sets the ``quality`` query parameter of issue pages. (``"lq"`` or ``"hq"``)
-
-    ``"auto"`` uses the quality parameter of the input URL
-    or ``"hq"`` if not present.
 
 
 extractor.reddit.api
@@ -7670,6 +7680,19 @@ Description
         Ascending order (oldest first)
     ``"desc"`` | ``"reverse"``
         Descending order (newest first)
+
+
+extractor.vk.domain
+-------------------
+Type
+    ``string``
+Default
+    ``"auto"``
+Description
+    Specifies the domain used by ``cyberdrop`` regardless of input URL.
+
+    Setting this option to ``"auto"``
+    uses the same domain as a given input URL.
 
 
 extractor.vk.offset
@@ -9872,11 +9895,26 @@ Type
     * ``string``
     * ``list`` of ``strings``
 Default
+    ``"post-after"``
+        ``"target": "directory"``
     ``"file"``
+        otherwise
 Description
     The event(s) for which `mtime.key`_ or `mtime.value`_ get evaluated.
 
     See `metadata.event`_ for a list of available events.
+
+
+mtime.target
+------------
+Type
+    ``string``
+Default
+    ``"file"``
+Description
+    The target to which `mtime.key`_ or `mtime.value`_ is applied to.
+
+    Supported values are ``"file"`` and ``"directory"``.
 
 
 mtime.key

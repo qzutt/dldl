@@ -445,6 +445,27 @@ class ExecTest(BasePostprocessorTest):
         m_aa.assert_called_once_with(self.pathfmt.kwdict)
         m_ac.assert_called_once()
 
+    def test_archive_fail(self):
+        pp = self._create({
+            "command": ["echo", "failure"],
+            "archive": ":memory:",
+            "event"  : "finalize",
+        })
+
+        self.assertIsInstance(pp.archive, archive.DownloadArchive)
+
+        with patch.object(pp.archive, "add") as m_aa, \
+                patch.object(pp.archive, "close") as m_ac, \
+                patch("gallery_dl.util.Popen") as p:
+            p.return_value = i = Mock()
+            i.wait.return_value = 123
+            with self.assertLogs():
+                self._trigger(("finalize",))
+        pp.archive.close()
+
+        m_aa.assert_not_called()
+        m_ac.assert_called_once()
+
     def test_verbose_string(self):
         self._create({
             "command": "echo foo bar",
@@ -1115,6 +1136,17 @@ class MtimeTest(BasePostprocessorTest):
         self._create({"value": "{foo}"}, {"foo": 315532800})
         self._trigger()
         self.assertEqual(self.pathfmt.kwdict["_mtime_meta"], 315532800)
+
+    def test_mtime_directory(self):
+        self._create({"target": "directory"}, {"date": 315532800})
+
+        with patch("os.utime") as ut:
+            self._trigger(("post-after",))
+
+        ut.assert_called_once()
+        args = ut.mock_calls[0].args
+        self.assertEqual(args[0], self.pathfmt.realdirectory)
+        self.assertEqual(args[1][1], 315532800)
 
 
 class PythonTest(BasePostprocessorTest):

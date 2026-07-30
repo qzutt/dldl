@@ -6,7 +6,7 @@
 # it under the terms of the GNU General Public License version 2 as
 # published by the Free Software Foundation.
 
-"""Extractors for https://www.civitai.red/ and https://www.civitai.com/"""
+"""Extractors for https://civitai.com/ and https://civitai.red/"""
 
 from .common import Extractor, Message, Dispatch
 from .. import text, util
@@ -54,6 +54,8 @@ class CivitaiExtractor(Extractor):
             self._video_quality = self._image_quality
         else:
             self._video_quality = "original"
+        self._video_quality_fb = self.config(
+            "quality-fallback", "transcode=true,original=true,quality=100")
         self._video_ext = "webm"
 
         if metadata := self.config("metadata"):
@@ -130,6 +132,8 @@ class CivitaiExtractor(Extractor):
                     data["extension"] = (
                         self._video_ext if file.get("type") == "video" else
                         self._image_ext)
+                if "_fallback" in file:
+                    data["_fallback"] = file.pop("_fallback")
                 yield Message.Directory, "", data
                 yield Message.Url, url, data
             return
@@ -155,10 +159,6 @@ class CivitaiExtractor(Extractor):
             return "/".join(parts)
 
         image["uuid"] = url
-        if video:
-            return (f"https://image-b2.civitai.com/file/civitai-media-cache"
-                    f"/{url}/{quality}")
-
         name = image.get("name")
         if not name:
             if mime := image.get("mimeType"):
@@ -166,8 +166,13 @@ class CivitaiExtractor(Extractor):
             else:
                 ext = self._video_ext if video else self._image_ext
                 name = f"{image.get('id')}.{ext}"
-        return (f"https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA"
-                f"/{url}/{quality}/{name}")
+
+        base = f"https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/{url}/"
+        if not video:
+            return f"{base}{quality}/{name}"
+        image["_fallback"] = (f"{base}{self._video_quality_fb}/{name}",)
+        return (f"https://image-b2.civitai.com/file/civitai-media-cache"
+                f"/{url}/{quality}")
 
     def _image_results(self, images):
         for num, file in enumerate(images, 1):
@@ -180,6 +185,8 @@ class CivitaiExtractor(Extractor):
                 data["extension"] = (
                     self._video_ext if file.get("type") == "video" else
                     self._image_ext)
+            if "_fallback" in file:
+                data["_fallback"] = file.pop("_fallback")
             if "id" not in file and data["filename"].isdecimal():
                 file["id"] = text.parse_int(data["filename"])
             if "date" not in file and "createdAt" in file:
@@ -694,7 +701,7 @@ class CivitaiTrpcAPI():
         self.root = extractor.root + "/api/trpc/"
         self.headers = {
             "content-type"    : "application/json",
-            "x-client-version": "5.0.1386",
+            "x-client-version": "5.0.2142",
             "x-client-date"   : "",
             "x-client"        : "web",
             "x-fingerprint"   : "undefined",
@@ -861,8 +868,49 @@ class CivitaiTrpcAPI():
 
         params = {"input": util.json_dumps(input)}
         headers["x-client-date"] = str(int(time.time() * 1000))
-        return self.extractor.request_json(
-            url, params=params, headers=headers)["result"]["data"]["json"]
+
+        data = self.extractor.request_json(
+            url, params=params, headers=headers)["result"]["data"]
+
+        if not isinstance(data, str):
+            return data["json"]
+
+        meta = util.json_loads(data)
+        data = meta[0]
+
+        items = data.get("items") or 0
+        if items > 0:
+            data["items"] = items = [meta[i] for i in meta[items]]
+            resolve = items.copy()
+            while resolve:
+                item = resolve.pop()
+                for key, i in item.items():
+                    if i > 0:
+                        item[key] = value = meta[i]
+                        if not value:
+                            pass
+                        elif isinstance(value, dict) and all(
+                                isinstance(v, int) for v in value.values()):
+                            resolve.append(value)
+                        elif isinstance(value, list):
+                            first = value[0]
+                            if first == "Date":
+                                item[key] = value[1]
+                            elif isinstance(first, int):
+                                for index, i in enumerate(value):
+                                    value[index] = meta[i]
+                            elif isinstance(first, dict) and all(
+                                    isinstance(v, int) for v in first.values()):  # noqa: E501
+                                resolve.extend(value)
+                    else:
+                        item[key] = None
+
+        else:
+            data["items"] = ()
+
+        cursor = data.get("nextCursor") or 0
+        data["nextCursor"] = meta[cursor] if cursor > 0 else None
+        return data
 
     def _pagination(self, endpoint, params, meta=None, user=False):
         if "cursor" not in params:
