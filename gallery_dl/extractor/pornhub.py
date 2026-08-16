@@ -128,6 +128,44 @@ class PornhubGalleryExtractor(PornhubExtractor):
         return results
 
 
+class PornhubPlaylistExtractor(PornhubExtractor):
+    """Extractor for video playlists on pornhub.com"""
+    subcategory = "playlist"
+    directory_fmt = ("{category}", "playlists", "{playlist}")
+    filename_fmt = "{num:>03}_{id} {title}.{extension}"
+    archive_fmt = "{id}"
+    pattern = (BASE_PATTERN +
+               r"(?:/playlist/([^/?#]+)"
+               r"|/view_video\.php\?[^#]*?pkey=([^&#]+))")
+    example = "https://www.pornhub.com/playlist/watchlater"
+
+    def __init__(self, match):
+        PornhubExtractor.__init__(self, match)
+        self.playlist = text.unquote(match[1] or match[2])
+
+    def items(self):
+        data = {"playlist": self.playlist}
+        yield Message.Directory, "", data
+
+        page = self.request(self.root).text
+        xsrfToken = text.extr(page, '"token":"', '"')
+
+        if self.playlist == "watchlater":
+            apiUrl = f"{self.root}/api/v2/playlist/videos_watchlater"
+        else:
+            apiUrl = f"{self.root}/api/v2/playlist/{self.playlist}/videos"
+
+        params = {"token": xsrfToken}
+        num = 0
+        response = self.request(apiUrl, params=params).json()
+        for video in response["videos"]:
+            num += 1
+            video["extension"] = "mp4"
+            video["num"] = num
+            video["playlist"] = self.playlist
+            
+            yield Message.Url, "ytdl:" +  self.root + text.unescape(video["urlWithPkey"]), video
+
 class PornhubGifExtractor(PornhubExtractor):
     """Extractor for pornhub.com gifs"""
     subcategory = "gif"
