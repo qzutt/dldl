@@ -278,6 +278,7 @@ modules = [
     "xfolio",
     "xhamster",
     "xvideos",
+    "yandex",
     "yiffverse",
     "yourlesbians",
     "zerochan",

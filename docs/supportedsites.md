@@ -3073,6 +3073,12 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://yande.re/post?tags=TAG">Tag Searches</span></td>
     <td></td>
 </tr>
+<tr id="yandex" title="yandex">
+    <td>Yandex Disk</td>
+    <td>https://disk.yandex.com/</td>
+    <td><span title="https://disk.yandex.com/d/KtsKOV2t9Bg">Disks</span></td>
+    <td></td>
+</tr>
 <tr id="konachan" title="konachan">
     <td>Konachan</td>
     <td>https://konachan.com/</td>

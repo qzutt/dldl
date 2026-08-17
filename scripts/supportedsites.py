@@ -252,6 +252,7 @@ CATEGORY_MAP = {
     "xhamster"       : "xHamster",
     "xvideos"        : "XVideos",
     "yandere"        : "yande.re",
+    "yandex"         : "Yandex Disk",
     "yiffverse"      : "Yiff verse",
     "yourlesbians"   : "YourLesbians",
 }
