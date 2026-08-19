@@ -136,6 +136,7 @@ modules = [
     "mangareader",
     "mangataro",
     "mangatown",
+    "mangayi",
     "mangoxo",
     "misskey",
     "mixdrop",
