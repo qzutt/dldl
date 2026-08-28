@@ -7,6 +7,7 @@
 # published by the Free Software Foundation.
 """Extractors for https://www.rednote.com/ (RED / 小红书 / RedNote)"""
 import json
+from datetime import datetime
 from typing import Literal, Any
 from urllib.parse import urlparse
 
@@ -77,6 +78,7 @@ class RedNoteExtractor(Extractor):
                     continue
                 yield Message.Url, url, {
                     **note_card,
+                    "date": datetime.fromtimestamp(note_card["time"] / 1000),
                     "fallback": fallback_urls,
                     "extension": None,
                 }
