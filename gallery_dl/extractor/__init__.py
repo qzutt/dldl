@@ -279,6 +279,7 @@ modules = [
     "xenforo",
     "xfolio",
     "xhamster",
+    "xiaohongshu",
     "xvideos",
     "yiffverse",
     "yourlesbians",
