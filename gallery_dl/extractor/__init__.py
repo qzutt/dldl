@@ -293,6 +293,7 @@ modules = [
     "imagehosts",
     "directlink",
     "recursive",
+    "rednote",
     "oauth",
     "noop",
     "ytdl",

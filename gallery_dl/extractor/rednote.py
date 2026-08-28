@@ -1,0 +1,499 @@
+# -*- coding: utf-8 -*-
+
+# Copyright 2026 Mike Fährmann
+#
+# This program is free software; you can redistribute it and/or modify
+# it under the terms of the GNU General Public License version 2 as
+# published by the Free Software Foundation.
+"""Extractors for https://www.rednote.com/ (RED / 小红书 / RedNote)"""
+import json
+from typing import Literal, Any
+from urllib.parse import urlparse
+
+import xhshow
+from xhshow import CryptoConfig
+from xhshow.core import x_rap_param
+from xhshow.utils import extract_uri
+
+from gallery_dl import exception
+from gallery_dl.extractor.common import Extractor, Dispatch
+from gallery_dl.extractor.message import Message
+
+BASE_PATTERN = r"(?:https?://)?(?:www\.)?rednote\.com"
+USER_PATTERN = BASE_PATTERN + r"/user/profile/([^/?#]+)"
+
+CHROME_VERSION = "145"
+
+
+class RedNoteExtractor(Extractor):
+    category = "rednote"
+    root = "https://www.rednote.com"
+    directory_fmt = ("{category}", "{user[nickname]|basic_info[nickname]}")
+    filename_fmt = "{note_id}_{num}.{extension}"
+    archive_fmt = "{note_id}_{num}"
+    cookies_domain = ".rednote.com"
+    request_interval = (3.0, 5.0)
+    useragent = (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        f"Chrome/{CHROME_VERSION}.0.0.0 Safari/537.36"
+    )
+
+    image_hosts = [
+        "https://sns-i8.rednotecdn.com",
+        "https://sns-i10.rednotecdn.com",
+        "https://sns-i27.rednotecdn.com",
+    ]
+
+    video_hosts = [
+        "https://sns-v8.rednotecdn.com",
+        "https://sns-v10.rednotecdn.com",
+        "https://sns-v27.rednotecdn.com",
+    ]
+
+    def _init(self):
+        self.api = RedNoteAPI(self)
+
+    def items(self):
+        for note in self.notes():
+            note_card = note["note_card"]
+
+            yield Message.Directory, "", note_card
+
+            files = self._extract_files(note_card)
+            for note_card["num"], file in enumerate(files, 1):
+                if consumer := file.get("consumer"):
+                    origin_video_key = consumer["origin_video_key"]
+                    url, *fallback_urls = (f"{host}/{origin_video_key}"
+                                           for host in self.video_hosts)
+                elif file_id := file.get("file_id"):
+                    url, *fallback_urls = (f"{host}/{file_id}"
+                                           for host in self.image_hosts)
+                elif url := file.get("master_url"):
+                    fallback_urls = file["backup_urls"]
+                else:
+                    self.log.warning("%s: Failed to extract file from note",
+                                     note_card["note_id"])
+                    continue
+                yield Message.Url, url, {
+                    **note_card,
+                    "fallback": fallback_urls,
+                    "extension": None,
+                }
+
+    def notes(self):
+        return ()
+
+    @classmethod
+    def _extract_files(cls, note_card):
+        match note_card["type"]:
+            case "normal":
+                max_weight = -1
+                best_stream = None
+                for image in note_card["image_list"]:
+                    for stream_list in image["stream"].values():
+                        for stream in stream_list:
+                            weight = stream.get("weight", 0)
+                            if weight > max_weight:
+                                max_weight = weight
+                                best_stream = stream
+                    if best_stream:
+                        yield best_stream
+                    else:
+                        yield image
+            case "video":
+                video = note_card["video"]
+                video["media_v2"] = json.loads(video["media_v2"])
+                yield video
+
+    @classmethod
+    def _make_video(cls, stream=None):
+        return {
+            "media": {
+                "video_id": 0,
+                "video": {
+                    "drm_type": 0,
+                    "stream_types": [
+                        0,
+                        0
+                    ],
+                    "biz_name": 0,
+                    "biz_id": "",
+                    "duration": 0,
+                    "hdr_type": 0
+                },
+                "stream": [stream] or [],
+            },
+            "image": {
+                "thumbnail_fileid": ""
+            },
+            "capa": {
+                "duration": 0
+            },
+            "consumer": {
+                "origin_video_key": ""
+            },
+            # "media_v2": {"video_id":"","video":{"biz_name":0,"biz_id":"","duration":0,"hdr_type":0,"drm_type":0,"stream_types":[0,0],"width":0,"height":0,"bound":[{"x":0,"y":0,"w":0,"h":0}],"opaque1":{"domestic":"0","loudnorm":"{\"lra\": 0.0,\"htp\": 0.0,\"hldn\": -0.0,\"ldn\": -0.0,\"thr\": -0.0}","hasHumanVoice":"false","isSupportSubtitle":"false"}},"stream":,"user_level":0}
+        }
+
+    @classmethod
+    def _make_note(cls, type="normal", avatar=""):
+        return {
+            "code": 0,
+            "success": True,
+            "msg": "成功",
+            "data": {
+                "cursor_score": "",
+                "items": [
+                    {
+                        "id": "",
+                        "model_type": "note",
+                        "note_card": cls._make_note_card(type, avatar),
+                        "ignore": False,
+                    }
+                ],
+                "current_time": 0,
+            }
+        }
+
+    @classmethod
+    def _make_note_card(cls, type="normal", avatar=""):
+        return {
+            "video": cls._make_video(),
+            "last_update_time": 0,
+            "ip_location": "",
+            "time": 0,
+            "note_translation": {
+                "desc_trans": "",
+                "image_trans_list": [
+                    {
+                        "image_index": 0,
+                        "need_translation": False
+                    }
+                ]
+            },
+            "title": "",
+            "interact_info": {
+                "liked": False,
+                "liked_count": "0",
+                "collected": False,
+                "collected_count": "0",
+                "share_count": "",
+                "relation": "none",
+                "comment_count": "0",
+                "followed": False,
+                "nice_count": ""
+            },
+            "image_list": [
+                {
+                    "url": "",
+                    "trace_id": "",
+                    "stream": {},
+                    "file_id": "",
+                    "height": 0,
+                    "width": 0,
+                    "info_list": [
+                        {
+                            "url": "",
+                            "image_scene": "WB_PRV"
+                        },
+                        {
+                            "image_scene": "WB_DFT",
+                            "url": ""
+                        }
+                    ],
+                    "url_pre": "",
+                    "url_default": "",
+                    "live_photo": False
+                }
+            ],
+            "tag_list": [],
+            "at_user_list": [],
+            "share_info": {
+                "un_share": False
+            },
+            "note_id": "",
+            "type": type,  # normal or video
+            "desc": "",
+            "user": {
+                "nickname": "",
+                "avatar": avatar,
+                "xsec_token": "",
+                "user_id": ""
+            },
+        }
+
+
+class RedNoteUserExtractor(Dispatch, RedNoteExtractor):
+    pattern = USER_PATTERN + r"(\?.+)?$"
+    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef"
+
+    def items(self):
+        user_id, query = self.groups
+        if query is None:
+            query = ""
+        base = f"{self.root}/user/profile/{user_id}/"
+        return self._dispatch_extractors((
+            (RedNoteInfoExtractor, base + "info" + query),
+            (RedNoteAvatarExtractor, base + "avatar" + query),
+            (RedNoteNotesExtractor, base + "notes" + query),
+        ), ("notes",))
+
+
+class RedNoteNotesExtractor(RedNoteExtractor):
+    subcategory = "notes"
+    pattern = USER_PATTERN + (r"/notes\??"
+                              r"(?:.*xsec_token=([\w_\-=]+))?"
+                              r"(?:.*xsec_source=([\w_\-=]+))?")
+    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/notes"
+
+    def notes(self):
+        user_id, xsec_token, xsec_source = self.groups
+        for note in self.api.user_posted(user_id):
+            items = self.api.feed(
+                note_id=note["note_id"],
+                xsec_token=note["xsec_token"],
+                xsec_source=xsec_source,
+            )
+            yield from ({
+                **item,
+                "extension": None,
+                "user_id": user_id,
+            } for item in items)
+
+
+class RedNoteNoteExtractor(RedNoteExtractor):
+    subcategory = "note"
+    pattern = BASE_PATTERN + (
+        r"/(?:user/profile/\w+|explore|discovery(?:/item)?|item)/(\w+)\??"
+        r"(?:.*xsec_token=([\w_\-=]+))?"
+        r"(?:.*xsec_source=([\w_\-=]+))?"
+    )
+    # example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/item/12345abcde"
+    # example = f"{RedNoteExtractor.root}/discovery/item/12345abcde"
+    # example = f"{RedNoteExtractor.root}/explore/12345abcde"
+    example = f"{RedNoteExtractor.root}/explore/0123456789abcdef?xsec_token=xxx"
+
+    def notes(self):
+        note_id, xsec_token, xsec_source = self.groups
+        if xsec_token is None:
+            self.log.error("No xsec_token.")
+            return ()
+        items = self.api.feed(
+            note_id,
+            xsec_token=xsec_token,
+            xsec_source=xsec_source
+        )
+        return ({**item, "extension": None} for item in items)
+
+
+class RedNoteInfoExtractor(RedNoteExtractor):
+    subcategory = "info"
+    pattern = USER_PATTERN + r"/info"
+    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/info"
+
+    def items(self):
+        user_id = self.groups[0]
+        data = self.api.otherinfo(user_id)
+        data["basic_info"]["user_id"] = user_id
+        yield Message.Directory, "", data
+
+
+class RedNoteAvatarExtractor(RedNoteExtractor):
+    subcategory = "avatar"
+    pattern = USER_PATTERN + r"/avatar"
+    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/avatar"
+
+    def items(self):
+        user_id = self.groups[0]
+        data = self.api.otherinfo(user_id)
+        data["basic_info"]["user_id"] = user_id
+        yield Message.Url, data["basic_info"]["imageb"], data
+
+
+class RedNoteAPI:
+    root = "https://webapi.rednote.com"
+    # root = "https://edith.xiaohongshu.com"
+    rap_root = f"//{urlparse(root).netloc}"
+
+    base_headers = {
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Content-Type": "application/json;charset=UTF-8",
+        "DNT": "1",
+        "Priority": "u=1, i",
+        "Sec-CH-UA": f'"Not:A-Brand";v="99", '
+                     f'"Google Chrome";v="{CHROME_VERSION}", '
+                     f'"Chromium";v="{CHROME_VERSION}"',
+        "Sec-CH-UA-Mobile": "?0",
+        "Sec-CH-UA-Platform": '"macOS"',
+    }
+
+    image_formats = [
+        "jpg",
+        "webp",
+        "avif",
+    ]
+
+    sdk_version = "4.2.6"
+    xsec_app_id = "xhs-pc-web"
+    platform = "macOS"
+    web_build = "4.86.0"
+
+    def __init__(self, extractor):
+        self.extractor = extractor
+        self.log = extractor.log
+        self.exc = extractor.exc
+
+        config = CryptoConfig().with_overrides(
+            PUBLIC_USERAGENT=self.extractor.useragent,
+            SIGNATURE_DATA_TEMPLATE={
+                "x0": self.sdk_version,
+                "x1": self.xsec_app_id,
+                "x2": self.platform,
+                "x3": "",
+                "x4": "",
+            },
+            SIGNATURE_XSCOMMON_TEMPLATE={
+                "s0": 5,
+                "s1": "",
+                "x0": "1",
+                "x1": self.sdk_version,
+                "x2": self.platform,
+                "x3": self.xsec_app_id,
+                "x4": self.web_build,
+                "x5": "",
+                "x6": "",
+                "x7": "",
+                "x8": "",
+                "x9": -596800761,
+                "x10": 0,
+                "x11": "normal",
+            },
+        )
+        self.xhshow_client = xhshow.Xhshow(config)
+        self.xhshow_session = xhshow.SessionManager(config)
+
+    def _call(
+        self,
+        uri: str,
+        method: Literal["GET", "POST"],
+        xsec_appid: str = "xhs-pc-web",
+        params: dict[str, Any] | None = None,
+        payload: dict[str, Any] | None = None,
+        sign_format: Literal["xys", "xyw"] = "xys",
+        user_id: str | None = None,
+        x_rap: bool = False,
+    ) -> dict[str, Any]:
+        cookie_dict = self.extractor.cookies.get_dict(
+            domain=self.extractor.cookies_domain,
+        )
+        sign_headers = self.xhshow_client.sign_headers(
+            method=method,
+            uri=uri,
+            cookies=cookie_dict,
+            xsec_appid=xsec_appid,
+            params=params,
+            payload=payload,
+            timestamp=None,
+            session=self.xhshow_session,
+            sign_format=sign_format,
+            user_id=user_id,
+            x_rap=False
+        )
+
+        # rap_api is hard-coded to "//edith.xiaohongshu.com" + rap_uri
+        if x_rap:
+            request_data = params if method == "GET" else payload
+            rap_uri = extract_uri(uri)
+            rap_api = self.rap_root + rap_uri
+            rap_data = request_data or {}
+            sign_headers["x-rap-param"] = x_rap_param(rap_api, rap_data)
+
+        url = f"{self.root}{self.xhshow_client.build_url(uri, params)}"
+        headers = {**self.base_headers, **sign_headers}
+
+        kwargs = {
+            "url": url,
+            "method": method,
+            "headers": headers,
+        }
+        if payload:
+            kwargs["data"] = json.dumps(
+                payload,
+                separators=(",", ":"),
+                ensure_ascii=False
+            )
+
+        response_json = self.extractor.request_json(**kwargs)
+        if not response_json["success"]:
+            raise exception.ExtractionError(
+                f"API error {response_json["code"]}: {response_json.get("msg")}")
+
+        return response_json["data"]
+
+    def feed(
+        self,
+        note_id,
+        xsec_token,
+        xsec_source=None,
+        image_formats=None,
+    ):
+        uri = "/api/sns/web/v1/feed"
+        payload = {
+            "source_note_id": note_id,
+            "image_formats": image_formats or self.image_formats,
+            "extra": {
+                "need_body_topic": 1,
+            },
+            "xsec_source": xsec_source or "pc_feed",
+            "xsec_token": xsec_token,
+        }
+        data = self._call(
+            uri,
+            method="POST",
+            payload=payload,
+            x_rap=True,
+        )
+        yield from data["items"]
+
+    def otherinfo(self, user_id):
+        uri = "/api/sns/web/v1/user/otherinfo"
+        params = {
+            "target_user_id": user_id,
+        }
+        data = self._call(
+            uri,
+            method="GET",
+            params=params,
+            user_id=user_id,
+        )
+        data.pop("result", None)
+        return data
+
+    def user_posted(
+        self,
+        user_id,
+        cursor="",
+        num=30,
+        image_formats=None,
+    ):
+        uri = "/api/sns/web/v1/user_posted"
+        params = {
+            "num": num,
+            "cursor": cursor,
+            "user_id": user_id,
+            "image_formats": ",".join(image_formats or self.image_formats),
+        }
+        has_more = True
+        while has_more:
+            data = self._call(
+                uri,
+                method="GET",
+                params=params,
+                user_id=user_id,
+                x_rap=True,
+            )
+            yield from data["notes"]
+            params["cursor"] = data["cursor"]
+            has_more = data["has_more"]
