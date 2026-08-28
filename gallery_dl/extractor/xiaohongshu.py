@@ -13,7 +13,7 @@ from gallery_dl.extractor.rednote import RedNoteExtractor, \
     RedNoteAPI, RedNoteNoteExtractor
 
 BASE_PATTERN = r"(?:https?://)?(?:www\.)?xiaohongshu\.com"
-USER_PATTERN = BASE_PATTERN + r"/user/profile/([^/?#]+)(?:\?.*xsec_token=([\w_\-=]+))?"
+USER_PATTERN = BASE_PATTERN + r"/user/profile/([^/?#]+)"
 
 
 class XiaohongshuExtractor(RedNoteExtractor):
