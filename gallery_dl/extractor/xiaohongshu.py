@@ -52,7 +52,9 @@ class XiaohongshuUserExtractor(Dispatch, XiaohongshuExtractor):
 
 
 class XiaohongshuNotesExtractor(RedNoteNotesExtractor):
-    pattern = USER_PATTERN + r"/notes"
+    pattern = USER_PATTERN + (r"/notes\??"
+                              r"(?:.*xsec_token=([\w_\-=]+))?"
+                              r"(?:.*xsec_source=([\w_\-=]+))?")
     example = f"{XiaohongshuExtractor.root}/user/profile/0123456789abcdef/notes"
 
 
