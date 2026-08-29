@@ -79,7 +79,7 @@ class RedNoteExtractor(Extractor):
                 yield Message.Url, url, {
                     **note_card,
                     "date": datetime.fromtimestamp(note_card["time"] / 1000),
-                    "fallback": fallback_urls,
+                    "_fallback": fallback_urls,
                     "extension": None,
                 }
 
