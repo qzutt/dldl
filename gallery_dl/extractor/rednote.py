@@ -76,24 +76,8 @@ class RedNoteExtractor(Extractor):
     def items(self):
         for note in self.notes():
             yield Message.Directory, "", note
-
-            files = self._extract_files(note)
-            for note["num"], file in enumerate(files, 1):
-                if consumer := file.get("consumer"):
-                    origin_video_key = consumer["origin_video_key"]
-                    url, *fallback_urls = (f"{host}/{origin_video_key}"
-                                           for host in self.video_hosts)
-                    self.video_hosts.rotate(-1)
-                elif file_id := file.get("file_id"):
-                    url, *fallback_urls = (f"{host}/{file_id}"
-                                           for host in self.image_hosts)
-                    self.image_hosts.rotate(-1)
-                elif url := file.get("master_url"):
-                    fallback_urls = file["backup_urls"]
-                else:
-                    self.log.warning("%s: Failed to extract file from note",
-                                     note["note_id"])
-                    continue
+            urls = self._extract_urls(note)
+            for note["num"], (url, fallback_urls) in enumerate(urls, 1):
                 yield Message.Url, url, {
                     **note,
                     "date": datetime.fromtimestamp(note["time"] / 1000),
@@ -138,26 +122,42 @@ class RedNoteExtractor(Extractor):
         return (v["note"] for v in state["note"]["noteDetailMap"].values())
 
     @classmethod
-    def _extract_files(cls, note):
+    def _extract_streams(cls, media):
+        urls = []
+        streams = (s for streams in media["stream"].values() for s in streams)
+        for stream in sorted(streams, key=lambda s: s.get("weight", 0)):
+            urls.append(stream["master_url"])
+            urls.extend(stream["backup_urls"])
+        return urls
+
+    @classmethod
+    def _extract_image(cls, image):
+        if streams := cls._extract_streams(image):
+            url, *fallback_urls = streams
+            return url, fallback_urls
+        else:
+            url, *fallback_urls = [f"{host}/{image["file_id"]}"
+                                    for host in cls.image_hosts]
+            fallback_urls.append(image["url_default"])
+            return url, fallback_urls
+
+    @classmethod
+    def _extract_video(cls, video):
+        origin_video_key = video["consumer"]["origin_video_key"]
+        url, *fallback_urls = [f"{host}/{origin_video_key}"
+                               for host in cls.video_hosts]
+        streams = []
+        fallback_urls.extend(cls._extract_streams(video["media"]))
+        return url, fallback_urls
+
+    @classmethod
+    def _extract_urls(cls, note):
         match note["type"]:
             case "normal":
                 for image in note["image_list"]:
-                    max_weight = -1
-                    best_stream = None
-                    for stream_list in image["stream"].values():
-                        for stream in stream_list:
-                            weight = stream.get("weight", 0)
-                            if weight > max_weight:
-                                max_weight = weight
-                                best_stream = stream
-                    if best_stream:
-                        yield best_stream
-                    else:
-                        yield image
+                    yield cls._extract_image(image)
             case "video":
-                video = note["video"]
-                video["media_v2"] = json.loads(video["media_v2"])
-                yield video
+                yield cls._extract_video(note["video"])
 
     @classmethod
     def _make_note(cls, type="normal", avatar=""):
