@@ -30,25 +30,31 @@ CHROME_VERSION = "145"
 
 class RedNoteExtractor(Extractor):
     category = "rednote"
-    root = "https://www.rednote.com"
     directory_fmt = ("{category}", "{user[nickname]|basic_info[nickname]}")
     filename_fmt = "{note_id}_{num}.{extension}"
     archive_fmt = "{note_id}_{num}"
+    root = "https://www.rednote.com"
     cookies_domain = ".rednote.com"
-    request_interval = (3.0, 5.0)
     useragent = (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         f"Chrome/{CHROME_VERSION}.0.0.0 Safari/537.36"
     )
+    request_interval = (3.0, 5.0)
 
     image_hosts = [
+        "https://ci.xiaohongshu.com",
+        "https://sns-img-al.xhscdn.com",
+        "https://sns-img-bd.xhscdn.com",
+        "https://sns-img-hw.xhscdn.com",
         "https://sns-i8.rednotecdn.com",
         "https://sns-i10.rednotecdn.com",
         "https://sns-i27.rednotecdn.com",
     ]
 
     video_hosts = [
+        "https://sns-video-bd.xhscdn.com",
+        "https://sns-video-hw.xhscdn.com",
         "https://sns-v8.rednotecdn.com",
         "https://sns-v10.rednotecdn.com",
         "https://sns-v27.rednotecdn.com",

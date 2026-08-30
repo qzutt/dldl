@@ -6,6 +6,8 @@
 # it under the terms of the GNU General Public License version 2 as
 # published by the Free Software Foundation.
 """Extractors for https://www.xiaohongshu.com/ (RED / 小红书 / RedNote)"""
+from collections import deque
+
 from gallery_dl.extractor.common import Dispatch
 
 from gallery_dl.extractor.rednote import RedNoteExtractor, \
@@ -20,18 +22,6 @@ class XiaohongshuExtractor(RedNoteExtractor):
     category = "xiaohongshu"
     root = "https://xiaohongshu.com"
     cookies_domain = ".xiaohongshu.com"
-
-    image_hosts = [
-        "https://ci.xiaohongshu.com",
-        "https://sns-img-al.xhscdn.com",
-        "https://sns-img-bd.xhscdn.com",
-        "https://sns-img-hw.xhscdn.com",
-    ]
-
-    video_hosts = [
-        "https://sns-video-bd.xhscdn.com",
-        "https://sns-video-hw.xhscdn.com",
-    ]
 
     def _init(self):
         self.api = XiaohongshuAPI(self)
