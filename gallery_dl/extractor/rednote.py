@@ -6,7 +6,9 @@
 # it under the terms of the GNU General Public License version 2 as
 # published by the Free Software Foundation.
 """Extractors for https://www.rednote.com/ (RED / 小红书 / RedNote)"""
+import copy
 import json
+import re
 from datetime import datetime
 from typing import Literal, Any
 from urllib.parse import urlparse
@@ -52,17 +54,19 @@ class RedNoteExtractor(Extractor):
         "https://sns-v27.rednotecdn.com",
     ]
 
+    initial_state_pattern = re.compile(r"window\.__INITIAL_STATE__=({.+})")
+    undefined_value_pattern = re.compile(r"(:\s*)undefined(?=,|\s*})")
+    camel_case_pattern = re.compile(r"(?<=[a-z0-9])([A-Z])")
+
     def _init(self):
         self.api = RedNoteAPI(self)
 
     def items(self):
         for note in self.notes():
-            note_card = note["note_card"]
+            yield Message.Directory, "", note
 
-            yield Message.Directory, "", note_card
-
-            files = self._extract_files(note_card)
-            for note_card["num"], file in enumerate(files, 1):
+            files = self._extract_files(note)
+            for note["num"], file in enumerate(files, 1):
                 if consumer := file.get("consumer"):
                     origin_video_key = consumer["origin_video_key"]
                     url, *fallback_urls = (f"{host}/{origin_video_key}"
@@ -74,11 +78,11 @@ class RedNoteExtractor(Extractor):
                     fallback_urls = file["backup_urls"]
                 else:
                     self.log.warning("%s: Failed to extract file from note",
-                                     note_card["note_id"])
+                                     note["note_id"])
                     continue
                 yield Message.Url, url, {
-                    **note_card,
-                    "date": datetime.fromtimestamp(note_card["time"] / 1000),
+                    **note,
+                    "date": datetime.fromtimestamp(note["time"] / 1000),
                     "_fallback": fallback_urls,
                     "extension": None,
                 }
@@ -87,10 +91,42 @@ class RedNoteExtractor(Extractor):
         return ()
 
     @classmethod
-    def _extract_files(cls, note_card):
-        match note_card["type"]:
+    def _camel_to_snake_case(cls, _dict):
+        snake_cased_dict = copy.deepcopy(_dict)
+        stack = [snake_cased_dict]
+        while stack:
+            p = stack.pop()
+            if isinstance(p, dict):
+                for k in list(p.keys()):
+                    snake_cased = cls.camel_case_pattern.sub(r"_\1", k).lower()
+                    if snake_cased == k:
+                        continue
+                    elif snake_cased not in p:
+                        p[snake_cased] = p[k]
+                    del p[k]
+                stack.extend(p.values())
+            elif isinstance(p, list):
+                stack.extend(p)
+        return snake_cased_dict
+
+    @classmethod
+    def _extract_initial_state(cls, html):
+        match = cls.initial_state_pattern.search(html)
+        if not match:
+            return {}
+        text = match.group(1)
+        cleaned = cls.undefined_value_pattern.sub(r"\1null", text)
+        return json.loads(cleaned)
+
+    @classmethod
+    def _extract_notes(cls, state):
+        return (v["note"] for v in state["note"]["noteDetailMap"].values())
+
+    @classmethod
+    def _extract_files(cls, note):
+        match note["type"]:
             case "normal":
-                for image in note_card["image_list"]:
+                for image in note["image_list"]:
                     max_weight = -1
                     best_stream = None
                     for stream_list in image["stream"].values():
@@ -104,39 +140,9 @@ class RedNoteExtractor(Extractor):
                     else:
                         yield image
             case "video":
-                video = note_card["video"]
+                video = note["video"]
                 video["media_v2"] = json.loads(video["media_v2"])
                 yield video
-
-    @classmethod
-    def _make_video(cls, stream=None):
-        return {
-            "media": {
-                "video_id": 0,
-                "video": {
-                    "drm_type": 0,
-                    "stream_types": [
-                        0,
-                        0
-                    ],
-                    "biz_name": 0,
-                    "biz_id": "",
-                    "duration": 0,
-                    "hdr_type": 0
-                },
-                "stream": [stream] or [],
-            },
-            "image": {
-                "thumbnail_fileid": ""
-            },
-            "capa": {
-                "duration": 0
-            },
-            "consumer": {
-                "origin_video_key": ""
-            },
-            # "media_v2": {"video_id":"","video":{"biz_name":0,"biz_id":"","duration":0,"hdr_type":0,"drm_type":0,"stream_types":[0,0],"width":0,"height":0,"bound":[{"x":0,"y":0,"w":0,"h":0}],"opaque1":{"domestic":"0","loudnorm":"{\"lra\": 0.0,\"htp\": 0.0,\"hldn\": -0.0,\"ldn\": -0.0,\"thr\": -0.0}","hasHumanVoice":"false","isSupportSubtitle":"false"}},"stream":,"user_level":0}
-        }
 
     @classmethod
     def _make_note(cls, type="normal", avatar=""):
@@ -225,6 +231,36 @@ class RedNoteExtractor(Extractor):
             },
         }
 
+    @classmethod
+    def _make_video(cls, stream=None):
+        return {
+            "media": {
+                "video_id": 0,
+                "video": {
+                    "drm_type": 0,
+                    "stream_types": [
+                        0,
+                        0
+                    ],
+                    "biz_name": 0,
+                    "biz_id": "",
+                    "duration": 0,
+                    "hdr_type": 0
+                },
+                "stream": [stream] or [],
+            },
+            "image": {
+                "thumbnail_fileid": ""
+            },
+            "capa": {
+                "duration": 0
+            },
+            "consumer": {
+                "origin_video_key": ""
+            },
+            # "media_v2": {"video_id":"","video":{"biz_name":0,"biz_id":"","duration":0,"hdr_type":0,"drm_type":0,"stream_types":[0,0],"width":0,"height":0,"bound":[{"x":0,"y":0,"w":0,"h":0}],"opaque1":{"domestic":"0","loudnorm":"{\"lra\": 0.0,\"htp\": 0.0,\"hldn\": -0.0,\"ldn\": -0.0,\"thr\": -0.0}","hasHumanVoice":"false","isSupportSubtitle":"false"}},"stream":,"user_level":0}
+        }
+
 
 class RedNoteUserExtractor(Dispatch, RedNoteExtractor):
     pattern = USER_PATTERN + r"(\?.+)?$"
@@ -240,28 +276,6 @@ class RedNoteUserExtractor(Dispatch, RedNoteExtractor):
             (RedNoteAvatarExtractor, base + "avatar" + query),
             (RedNoteNotesExtractor, base + "notes" + query),
         ), ("notes",))
-
-
-class RedNoteNotesExtractor(RedNoteExtractor):
-    subcategory = "notes"
-    pattern = USER_PATTERN + (r"/notes\??"
-                              r"(?:.*xsec_token=([\w_\-=]+))?"
-                              r"(?:.*xsec_source=([\w_\-=]+))?")
-    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/notes"
-
-    def notes(self):
-        user_id, xsec_token, xsec_source = self.groups
-        for note in self.api.user_posted(user_id):
-            items = self.api.feed(
-                note_id=note["note_id"],
-                xsec_token=note["xsec_token"],
-                xsec_source=xsec_source,
-            )
-            yield from ({
-                **item,
-                "extension": None,
-                "user_id": user_id,
-            } for item in items)
 
 
 class RedNoteNoteExtractor(RedNoteExtractor):
@@ -282,12 +296,52 @@ class RedNoteNoteExtractor(RedNoteExtractor):
         if xsec_token is None:
             self.log.error("No xsec_token.")
             return ()
+        # notes = self.notes_from_api(note_id, xsec_token, xsec_source)
+        notes = self.notes_from_html(note_id, xsec_token, xsec_source)
+        return ({**note, "extension": None} for note in notes)
+
+    def notes_from_api(self, note_id, xsec_token, xsec_source):
         items = self.api.feed(
             note_id,
             xsec_token=xsec_token,
-            xsec_source=xsec_source
+            xsec_source=xsec_source,
         )
-        return ({**item, "extension": None} for item in items)
+        return (item["note_card"] for item in items)
+
+    def notes_from_html(self, note_id, xsec_token, xsec_source):
+        url = (f"{self.root}/discovery/item/{note_id}"
+               f"?xsec_token={xsec_token}"
+               f"&xsec_source={xsec_source or "pc_user"}")
+        response = self.request(url)
+        state = self._extract_initial_state(response.text)
+        notes = self._extract_notes(state)
+        return (self._camel_to_snake_case(note) for note in notes)
+
+
+class RedNoteNotesExtractor(RedNoteNoteExtractor):
+    subcategory = "notes"
+    pattern = USER_PATTERN + (r"/notes\??"
+                              r"(?:.*xsec_source=([\w_\-=]+))?")
+    example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/notes"
+
+    def notes(self):
+        user_id, xsec_source = self.groups
+        for data in self.api.user_posted(user_id):
+            # items = self.notes_from_api(
+            #     note_id=data["note_id"],
+            #     xsec_token=data["xsec_token"],
+            #     xsec_source=xsec_source,
+            # )
+            items = self.notes_from_html(
+                note_id=data["note_id"],
+                xsec_token=data["xsec_token"],
+                xsec_source=xsec_source,
+            )
+            yield from ({
+                **item,
+                "user_id": user_id,
+                "extension": None,
+            } for item in items)
 
 
 class RedNoteInfoExtractor(RedNoteExtractor):
@@ -297,26 +351,43 @@ class RedNoteInfoExtractor(RedNoteExtractor):
 
     def items(self):
         user_id = self.groups[0]
-        data = self.api.otherinfo(user_id)
-        data["basic_info"]["user_id"] = user_id
+        # data = self.items_from_api(user_id)
+        data = self.data_from_html(user_id)
+        data["user_id"] = user_id
         yield Message.Directory, "", data
 
+    def data_from_api(self, user_id):
+        data = self.api.otherinfo(user_id)
+        return data
 
-class RedNoteAvatarExtractor(RedNoteExtractor):
+    def data_from_html(self, user_id):
+        url = f"{self.root}/user/profile/{user_id}"
+        response = self.request(url)
+        state = self._extract_initial_state(response.text)
+        data = state["user"]["userPageData"]
+        return self._camel_to_snake_case(data)
+
+
+class RedNoteAvatarExtractor(RedNoteInfoExtractor):
     subcategory = "avatar"
+    filename_fmt = "avatar.{extension}"
     pattern = USER_PATTERN + r"/avatar"
     example = f"{RedNoteExtractor.root}/user/profile/0123456789abcdef/avatar"
 
     def items(self):
         user_id = self.groups[0]
-        data = self.api.otherinfo(user_id)
-        data["basic_info"]["user_id"] = user_id
-        yield Message.Url, data["basic_info"]["imageb"], data
+        # data = self.data_from_api(user_id)
+        data = self.data_from_html(user_id)
+        data["user_id"] = user_id
+        yield Message.Directory, "", data
+        yield Message.Url, data["basic_info"]["imageb"].split("?")[0], {
+            **data,
+            "extension": None,
+        }
 
 
 class RedNoteAPI:
     root = "https://webapi.rednote.com"
-    # root = "https://edith.xiaohongshu.com"
     rap_root = f"//{urlparse(root).netloc}"
 
     base_headers = {
@@ -402,7 +473,7 @@ class RedNoteAPI:
             session=self.xhshow_session,
             sign_format=sign_format,
             user_id=user_id,
-            x_rap=False
+            x_rap=False,
         )
 
         # rap_api is hard-coded to "//edith.xiaohongshu.com" + rap_uri
@@ -425,7 +496,7 @@ class RedNoteAPI:
             kwargs["data"] = json.dumps(
                 payload,
                 separators=(",", ":"),
-                ensure_ascii=False
+                ensure_ascii=False,
             )
 
         response_json = self.extractor.request_json(**kwargs)
@@ -458,7 +529,7 @@ class RedNoteAPI:
             payload=payload,
             x_rap=True,
         )
-        yield from data["items"]
+        return data["items"]
 
     def otherinfo(self, user_id):
         uri = "/api/sns/web/v1/user/otherinfo"
