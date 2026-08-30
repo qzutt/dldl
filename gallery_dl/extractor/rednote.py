@@ -18,7 +18,7 @@ from xhshow import CryptoConfig
 from xhshow.core import x_rap_param
 from xhshow.utils import extract_uri
 
-from gallery_dl import exception
+from gallery_dl.exception import ExtractionError, AuthorizationError
 from gallery_dl.extractor.common import Extractor, Dispatch
 from gallery_dl.extractor.message import Message
 
@@ -115,13 +115,14 @@ class RedNoteExtractor(Extractor):
                 stack.extend(p)
         return snake_cased_dict
 
-    @classmethod
-    def _extract_initial_state(cls, html):
-        match = cls.initial_state_pattern.search(html)
+    def _extract_initial_state(self, response):
+        if "captcha" in response.url:
+            raise AuthorizationError("CAPTCHA required")
+        match = self.initial_state_pattern.search(response.text)
         if not match:
             return {}
         text = match.group(1)
-        cleaned = cls.undefined_value_pattern.sub(r"\1null", text)
+        cleaned = self.undefined_value_pattern.sub(r"\1null", text)
         return json.loads(cleaned)
 
     @classmethod
@@ -319,7 +320,9 @@ class RedNoteNoteExtractor(RedNoteExtractor):
                f"?xsec_token={xsec_token}"
                f"&xsec_source={xsec_source or "pc_user"}")
         response = self.request(url)
-        state = self._extract_initial_state(response.text)
+        state = self._extract_initial_state(response)
+        if not state:
+            return ()
         notes = self._extract_notes(state)
         return (self._camel_to_snake_case(note) for note in notes)
 
@@ -369,7 +372,9 @@ class RedNoteInfoExtractor(RedNoteExtractor):
     def data_from_html(self, user_id):
         url = f"{self.root}/user/profile/{user_id}"
         response = self.request(url)
-        state = self._extract_initial_state(response.text)
+        state = self._extract_initial_state(response)
+        if not state:
+            return ()
         data = state["user"]["userPageData"]
         return self._camel_to_snake_case(data)
 
@@ -423,7 +428,6 @@ class RedNoteAPI:
     def __init__(self, extractor):
         self.extractor = extractor
         self.log = extractor.log
-        self.exc = extractor.exc
 
         config = CryptoConfig().with_overrides(
             PUBLIC_USERAGENT=self.extractor.useragent,
@@ -507,7 +511,7 @@ class RedNoteAPI:
 
         response_json = self.extractor.request_json(**kwargs)
         if not response_json["success"]:
-            raise exception.ExtractionError(
+            raise ExtractionError(
                 f"API error {response_json["code"]}: {response_json.get("msg")}")
 
         return response_json["data"]
