@@ -50,14 +50,19 @@ class RedNoteExtractor(Extractor):
         "https://sns-img-hw.xhscdn.com",
         "https://sns-i8.rednotecdn.com",
         "https://sns-i10.rednotecdn.com",
+        "https://sns-i11.rednotecdn.com",
+        "https://sns-i14.rednotecdn.com",
         "https://sns-i27.rednotecdn.com",
     ])
 
     video_hosts = deque([
+        "https://sns-video-al.xhscdn.com",
         "https://sns-video-bd.xhscdn.com",
         "https://sns-video-hw.xhscdn.com",
         "https://sns-v8.rednotecdn.com",
         "https://sns-v10.rednotecdn.com",
+        "https://sns-v11.rednotecdn.com",
+        "https://sns-v14.rednotecdn.com",
         "https://sns-v27.rednotecdn.com",
     ])
 
