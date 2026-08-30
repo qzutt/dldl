@@ -267,7 +267,8 @@ class RedNoteNotesExtractor(RedNoteExtractor):
 class RedNoteNoteExtractor(RedNoteExtractor):
     subcategory = "note"
     pattern = BASE_PATTERN + (
-        r"/(?:user/profile/\w+|explore|discovery(?:/item)?|item)/(\w+)\??"
+        r"/(?:user/profile/\w+|explore|discovery(?:/item)?|item)/"
+        r"(?!(?:info|avatar|notes))(\w+)\??"
         r"(?:.*xsec_token=([\w_\-=]+))?"
         r"(?:.*xsec_source=([\w_\-=]+))?"
     )
