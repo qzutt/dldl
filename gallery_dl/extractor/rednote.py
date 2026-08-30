@@ -90,9 +90,9 @@ class RedNoteExtractor(Extractor):
     def _extract_files(cls, note_card):
         match note_card["type"]:
             case "normal":
-                max_weight = -1
-                best_stream = None
                 for image in note_card["image_list"]:
+                    max_weight = -1
+                    best_stream = None
                     for stream_list in image["stream"].values():
                         for stream in stream_list:
                             weight = stream.get("weight", 0)
