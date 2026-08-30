@@ -9,6 +9,7 @@
 import copy
 import json
 import re
+from collections import deque
 from datetime import datetime
 from typing import Literal, Any
 from urllib.parse import urlparse
@@ -42,7 +43,7 @@ class RedNoteExtractor(Extractor):
     )
     request_interval = (3.0, 5.0)
 
-    image_hosts = [
+    image_hosts = deque([
         "https://ci.xiaohongshu.com",
         "https://sns-img-al.xhscdn.com",
         "https://sns-img-bd.xhscdn.com",
@@ -50,15 +51,15 @@ class RedNoteExtractor(Extractor):
         "https://sns-i8.rednotecdn.com",
         "https://sns-i10.rednotecdn.com",
         "https://sns-i27.rednotecdn.com",
-    ]
+    ])
 
-    video_hosts = [
+    video_hosts = deque([
         "https://sns-video-bd.xhscdn.com",
         "https://sns-video-hw.xhscdn.com",
         "https://sns-v8.rednotecdn.com",
         "https://sns-v10.rednotecdn.com",
         "https://sns-v27.rednotecdn.com",
-    ]
+    ])
 
     initial_state_pattern = re.compile(r"window\.__INITIAL_STATE__=({.+})")
     undefined_value_pattern = re.compile(r"(:\s*)undefined(?=,|\s*})")
@@ -77,9 +78,11 @@ class RedNoteExtractor(Extractor):
                     origin_video_key = consumer["origin_video_key"]
                     url, *fallback_urls = (f"{host}/{origin_video_key}"
                                            for host in self.video_hosts)
+                    self.video_hosts.rotate(-1)
                 elif file_id := file.get("file_id"):
                     url, *fallback_urls = (f"{host}/{file_id}"
                                            for host in self.image_hosts)
+                    self.image_hosts.rotate(-1)
                 elif url := file.get("master_url"):
                     fallback_urls = file["backup_urls"]
                 else:
