@@ -89,6 +89,12 @@ class RedNoteExtractor(Extractor):
         return ()
 
     @classmethod
+    def _check_authorization(cls, response):
+        if "captcha" in response.url:
+            raise AuthorizationError("CAPTCHA required")
+
+
+    @classmethod
     def _camel_to_snake_case(cls, _dict):
         snake_cased_dict = copy.deepcopy(_dict)
         stack = [snake_cased_dict]
@@ -108,8 +114,6 @@ class RedNoteExtractor(Extractor):
         return snake_cased_dict
 
     def _extract_initial_state(self, response):
-        if "captcha" in response.url:
-            raise AuthorizationError("CAPTCHA required")
         match = self.initial_state_pattern.search(response.text)
         if not match:
             return {}
@@ -328,6 +332,7 @@ class RedNoteNoteExtractor(RedNoteExtractor):
                f"?xsec_token={xsec_token}"
                f"&xsec_source={xsec_source or "pc_user"}")
         response = self.request(url)
+        self._check_authorization(response)
         state = self._extract_initial_state(response)
         if not state:
             return ()
@@ -380,6 +385,7 @@ class RedNoteInfoExtractor(RedNoteExtractor):
     def data_from_html(self, user_id):
         url = f"{self.root}/user/profile/{user_id}"
         response = self.request(url)
+        self._check_authorization(response)
         state = self._extract_initial_state(response)
         if not state:
             return ()
