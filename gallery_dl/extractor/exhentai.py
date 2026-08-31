@@ -120,6 +120,52 @@ class ExhentaiGalleryExtractor(ExhentaiExtractor):
                r"|/s/([0-9a-f]{10})/(\d+)-(\d+))")
     example = "https://e-hentai.org/g/12345/67890abcde/"
 
+    def _gallery_is_archived(self, data):
+        """Check if all images in this gallery are already recorded in the archive."""
+        archive_path = self.config("archive")
+        if not archive_path:
+            return False
+
+        archive_fmt = self.config("archive-format", self.archive_fmt)
+
+        # Determine what to search for based on archive format
+        search_term = None
+        if "{gid}" in archive_fmt:
+            search_term = str(data["gid"])
+        elif "{token}" in archive_fmt:
+            search_term = data["token"]
+
+        if not search_term:
+            self.log.warning(
+                "skip-archived-gallery requires 'gid' or 'token' in archive-format "
+                "(current: '%s'); skipping check", archive_fmt
+            )
+            return False
+
+        expected = self.count
+        try:
+            import sqlite3
+            # SQLite archive (default in recent gallery-dl versions)
+            if archive_path.lower().endswith(".db"):
+                with sqlite3.connect(archive_path) as db:
+                    count = db.execute(
+                        "SELECT COUNT(*) FROM archive WHERE entry LIKE ?",
+                        (f"%{search_term}%",)
+                    ).fetchone()[0]
+            # Fallback for text-based archive
+            else:
+                with open(archive_path, "r", encoding="utf-8") as f:
+                    count = sum(1 for line in f if search_term in line)
+
+            self.log.debug(
+                "Archive check for gallery %s: found %d entries (expected %d)",
+                search_term, count, expected
+            )
+            return count >= expected
+        except Exception as e:
+            self.log.debug("Archive check failed: %s", e)
+            return False
+
     def __init__(self, match):
         ExhentaiExtractor.__init__(self, match)
         self.gallery_id = text.parse_int(match[2] or match[6])
@@ -164,7 +210,7 @@ class ExhentaiGalleryExtractor(ExhentaiExtractor):
         elif token := self.data.get("image_token"):
             self.log.info("Use '%s/s/%s/%s-%s' as input URL "
                           "to continue downloading from the current position",
-                          self.root, token, self.gallery_id, self.data["num"])
+                          self.root, token, self.gallery_id, self.gallery_id)
 
     def favorite(self, slot="0"):
         url = self.root + "/gallerypopups.php"
@@ -204,6 +250,12 @@ class ExhentaiGalleryExtractor(ExhentaiExtractor):
 
         self.data = data = self.get_metadata(gpage)
         self.count = text.parse_int(data["filecount"])
+
+        if self.config("skip-archived-gallery", True) and self._gallery_is_archived(data):
+            self.log.info("Skipping fully archived gallery %s", self.gallery_id)
+            yield Message.Directory, "", data
+            return
+
         yield Message.Directory, "", data
 
         if self.mpv:
