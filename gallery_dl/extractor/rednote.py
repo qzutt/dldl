@@ -41,7 +41,7 @@ class RedNoteExtractor(Extractor):
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         f"Chrome/{CHROME_VERSION}.0.0.0 Safari/537.36"
     )
-    request_interval = (3.0, 5.0)
+    request_interval = (6.0, 10.0)
 
     image_hosts = deque([
         "https://ci.xiaohongshu.com",
