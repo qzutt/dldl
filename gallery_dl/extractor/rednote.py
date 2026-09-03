@@ -12,14 +12,14 @@ import re
 from collections import deque
 from datetime import datetime
 from typing import Literal, Any
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 import xhshow
 from xhshow import CryptoConfig
 from xhshow.core import x_rap_param
 from xhshow.utils import extract_uri
 
-from gallery_dl.exception import ExtractionError, AuthorizationError
+from gallery_dl.exception import ExtractionError
 from gallery_dl.extractor.common import Extractor, Dispatch
 from gallery_dl.extractor.message import Message
 
@@ -41,7 +41,7 @@ class RedNoteExtractor(Extractor):
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         f"Chrome/{CHROME_VERSION}.0.0.0 Safari/537.36"
     )
-    request_interval = (6.0, 10.0)
+    request_interval = (1.0, 2.0)
 
     image_hosts = deque([
         "https://ci.xiaohongshu.com",
@@ -88,11 +88,22 @@ class RedNoteExtractor(Extractor):
     def notes(self):
         return ()
 
-    @classmethod
-    def _check_authorization(cls, response):
-        if "captcha" in response.url:
-            raise AuthorizationError("CAPTCHA required")
+    @staticmethod
+    def _is_captcha(response):
+        path = urlsplit(response.url).path
+        return path.startswith("/website-login/captcha")
 
+    def _handle_captcha(self, response):
+        self.input(f"CAPTCHA encountered. Complete the captcha below:\n\n"
+                   f"{response.url}\n\n"
+                   f"and press ENTER to continue.")
+
+    def _request_html(self, url):
+        while True:
+            response = self.request(url)
+            if not self._is_captcha(response):
+                return response
+            self._handle_captcha(response)
 
     @classmethod
     def _camel_to_snake_case(cls, _dict):
@@ -150,7 +161,6 @@ class RedNoteExtractor(Extractor):
         origin_video_key = video["consumer"]["origin_video_key"]
         url, *fallback_urls = [f"{host}/{origin_video_key}"
                                for host in cls.video_hosts]
-        streams = []
         fallback_urls.extend(cls._extract_streams(video["media"]))
         return url, fallback_urls
 
@@ -331,8 +341,7 @@ class RedNoteNoteExtractor(RedNoteExtractor):
         url = (f"{self.root}/discovery/item/{note_id}"
                f"?xsec_token={xsec_token}"
                f"&xsec_source={xsec_source or "pc_user"}")
-        response = self.request(url)
-        self._check_authorization(response)
+        response = self._request_html(url)
         state = self._extract_initial_state(response)
         if not state:
             return ()
@@ -384,8 +393,7 @@ class RedNoteInfoExtractor(RedNoteExtractor):
 
     def data_from_html(self, user_id):
         url = f"{self.root}/user/profile/{user_id}"
-        response = self.request(url)
-        self._check_authorization(response)
+        response = self._request_html(url)
         state = self._extract_initial_state(response)
         if not state:
             return ()
