@@ -75,7 +75,7 @@ class RedNoteExtractor(Extractor):
 
     def items(self):
         for note in self.notes():
-            yield Message.Directory, "", note
+            yield Message.Directory, "", note.copy()
             urls = self._extract_urls(note)
             for note["num"], (url, fallback_urls) in enumerate(urls, 1):
                 yield Message.Url, url, {
