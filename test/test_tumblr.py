@@ -5,7 +5,7 @@
 # it under the terms of the GNU General Public License version 2 as
 # published by the Free Software Foundation.
 
-"""Offline regression tests for Tumblr community extraction."""
+"""Offline regression tests for Tumblr community post extraction."""
 
 import copy
 import os
@@ -54,19 +54,14 @@ class TestTumblrCommunity(unittest.TestCase):
         obj.api.community_post.return_value = make_post()
         return obj
 
-    def messages(self, post, url=POST_URL):
-        obj = self.make_extractor(url)
-        if isinstance(obj, tumblr.TumblrCommunityPostExtractor):
-            obj.api.community_post.return_value = copy.deepcopy(post)
-        else:
-            obj.api.community_posts.return_value = (copy.deepcopy(post),)
+    def messages(self, post):
+        obj = self.make_extractor()
+        obj.api.community_post.return_value = copy.deepcopy(post)
         return list(obj.items())
 
     def test_url_dispatch(self):
         for suffix in ("", "/", "?source=share", "/#posts"):
-            self.assertIsInstance(
-                extractor.find(COMMUNITY_URL + suffix),
-                tumblr.TumblrCommunityExtractor)
+            self.assertIsNone(extractor.find(COMMUNITY_URL + suffix))
         for suffix in ("", "/", "?source=share", "#notes"):
             self.assertIsInstance(
                 extractor.find(POST_URL + suffix),
@@ -84,9 +79,6 @@ class TestTumblrCommunity(unittest.TestCase):
         self.assertEqual(obj.blog, "@@cats")
         list(obj.posts())
         obj.api.community_post.assert_called_once_with("cats", "12345")
-        obj = self.make_extractor(COMMUNITY_URL)
-        obj.posts()
-        obj.api.community_posts.assert_called_once_with("cats")
 
     def test_npf_reblog_image(self):
         post = make_post()
@@ -173,17 +165,6 @@ class TestTumblrCommunity(unittest.TestCase):
         obj = self.make_extractor("https://www.tumblr.com/t:example")
         self.assertEqual(obj.blog, "t:example")
 
-    def test_legacy_timeline_media(self):
-        post = make_post()
-        post["type"] = "text"
-        post["reblog"] = {
-            "comment": '<img src="https://64.media.tumblr.com/cat.jpg">',
-            "tree_html": "",
-        }
-        messages = self.messages(post, COMMUNITY_URL)
-        self.assertEqual(len(messages), 2)
-        self.assertTrue(messages[1][1].endswith("/cat.jpg"))
-
     def test_single_post_ignores_type_and_date_filters(self):
         config.set(("extractor", "tumblr"), "posts", "photo")
         config.set(("extractor", "tumblr"), "date-min", "2030-01-01")
@@ -199,7 +180,6 @@ class TestTumblrCommunityAPI(unittest.TestCase):
     def setUp(self):
         self.api = tumblr.TumblrAPI.__new__(tumblr.TumblrAPI)
         self.api.api_key = None
-        self.api.before = None
         self.api._call = Mock()
 
     def test_single_post_endpoint(self):
@@ -215,43 +195,8 @@ class TestTumblrCommunityAPI(unittest.TestCase):
         self.assertEqual(self.api._call.call_args.args[1]["api_key"],
                          "test-key")
 
-    def test_cursor_pagination(self):
-        endpoint = "/v2/communities/cats/timeline?cursor=next-page"
-        post1, post2 = make_post(), make_post()
-        post2["id"] = 12344
-        self.api._call.side_effect = [
-            {"timeline": {"elements": [post1, {"type": "ad"}],
-                          "_links": {"next": {"href": endpoint}}}},
-            {"timeline": {"elements": [post2]}},
-        ]
-        self.assertEqual(list(self.api.community_posts("cats")),
-                         [post1, post2])
-        self.api._call.assert_called_with(endpoint, None)
-
-    def test_cursor_pagination_api_key(self):
-        self.api.api_key = "test-key"
-        self.api._call.side_effect = [
-            {"timeline": {"elements": [], "_links": {"next": {
-                "href": "/v2/communities/cats/timeline?cursor=next"}}}},
-            {"timeline": {"elements": []}},
-        ]
-        self.assertEqual(list(self.api.community_posts("cats")), [])
-        self.api._call.assert_called_with(
-            "/v2/communities/cats/timeline?cursor=next",
-            {"api_key": "test-key"})
-
-    def test_date_max_filters_feed(self):
-        self.api.before = 1700000000
-        old, new = make_post(), make_post()
-        new["timestamp"] += 10
-        self.api._call.return_value = {
-            "timeline": {"elements": [new, old]}}
-        self.assertEqual(list(self.api.community_posts("cats")), [old])
-
     def test_authorization_errors_propagate(self):
         self.api._call.side_effect = exception.AuthorizationError()
-        with self.assertRaises(exception.AuthorizationError):
-            list(self.api.community_posts("cats"))
         with self.assertRaises(exception.AuthorizationError):
             self.api.community_post("cats", "12345")
 
