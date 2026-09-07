@@ -15,6 +15,17 @@ __tests__ = (
 },
 
 {
+    "#url"     : "https://www.tumblr.com/communities/vintagee-eroticaa/post/827037655961321472",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.jpg",
+    "#count"   : 1,
+
+    "id"       : 827037655961321472,
+    "community": {"name": "vintagee-eroticaa"},
+},
+
+{
     "#url"     : "http://demo.tumblr.com/",
     "#class"   : tumblr.TumblrUserExtractor,
     "#options" : {"posts": "photo"},
