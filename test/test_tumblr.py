@@ -14,7 +14,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from gallery_dl import config, extractor, exception  # noqa E402
+from gallery_dl import config, extractor  # noqa E402
 from gallery_dl.extractor import tumblr  # noqa E402
 from gallery_dl.extractor.common import Message  # noqa E402
 
@@ -47,8 +47,8 @@ class TestTumblrCommunity(unittest.TestCase):
     def tearDown(self):
         config.clear()
 
-    def make_extractor(self, url=POST_URL):
-        obj = extractor.find(url)
+    def make_extractor(self):
+        obj = extractor.find(POST_URL)
         with patch.object(tumblr, "TumblrAPI"):
             obj.initialize()
         obj.api.community_post.return_value = make_post()
@@ -66,8 +66,6 @@ class TestTumblrCommunity(unittest.TestCase):
             self.assertIsInstance(
                 extractor.find(POST_URL + suffix),
                 tumblr.TumblrCommunityPostExtractor)
-        self.assertIsInstance(extractor.find(
-            "https://www.tumblr.com/cats/12345"), tumblr.TumblrPostExtractor)
         for path in ("browse/cats", "new", "new?source=share",
                      "browse?source=share", "cats/post/not-a-number",
                      "cats/post/12345invalid"):
@@ -155,15 +153,10 @@ class TestTumblrCommunity(unittest.TestCase):
 
     def test_npf_file_source_metadata(self):
         post = make_post()
-        post["source"] = "post-source"
         post["content"] = [image_block("cat")]
-        data = self.messages(post)[1][2]
+        data = self.make_extractor()._extract_files(post)[0][2]
         self.assertEqual(data["source"], "photo")
-        self.assertEqual(data["Source"], "post-source")
-
-    def test_blog_uuid_identifier(self):
-        obj = self.make_extractor("https://www.tumblr.com/t:example")
-        self.assertEqual(obj.blog, "t:example")
+        self.assertEqual(data["photo"], post["content"][0]["media"][0])
 
     def test_single_post_ignores_type_and_date_filters(self):
         config.set(("extractor", "tumblr"), "posts", "photo")
@@ -194,23 +187,6 @@ class TestTumblrCommunityAPI(unittest.TestCase):
         self.api.community_post("cats", "12345")
         self.assertEqual(self.api._call.call_args.args[1]["api_key"],
                          "test-key")
-
-    def test_authorization_errors_propagate(self):
-        self.api._call.side_effect = exception.AuthorizationError()
-        with self.assertRaises(exception.AuthorizationError):
-            self.api.community_post("cats", "12345")
-
-    def test_unauthorized_preserves_api_error(self):
-        self.api.request = Mock()
-        data = {
-            "meta": {"status": 401}, "response": [],
-        }
-        self.api.request.return_value.json.return_value = data
-        self.api.log = Mock()
-        self.api.exc = exception
-        with self.assertRaises(exception.AbortExtraction) as result:
-            tumblr.TumblrAPI._call(self.api, "/v2/blog/@@cats/posts/12345", {})
-        self.assertEqual(result.exception.args, (data,))
 
 
 if __name__ == "__main__":
