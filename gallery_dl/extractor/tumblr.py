@@ -636,12 +636,7 @@ class TumblrAPI(oauth.OAuth1API):
 
             self.log.debug(data)
 
-            if status == 401:
-                raise self.exc.AuthorizationError(
-                    "Run 'gallery-dl oauth:tumblr' to authenticate "
-                    "with an account that can view this content")
-
-            elif status == 403:
+            if status == 403:
                 msg = data.get("response")
                 if msg == "You do not have permission to view this blog" and \
                         self.api_key is None:

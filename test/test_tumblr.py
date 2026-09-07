@@ -255,16 +255,17 @@ class TestTumblrCommunityAPI(unittest.TestCase):
         with self.assertRaises(exception.AuthorizationError):
             self.api.community_post("cats", "12345")
 
-    def test_login_required_error(self):
+    def test_unauthorized_preserves_api_error(self):
         self.api.request = Mock()
-        self.api.request.return_value.json.return_value = {
+        data = {
             "meta": {"status": 401}, "response": [],
         }
+        self.api.request.return_value.json.return_value = data
         self.api.log = Mock()
         self.api.exc = exception
-        with self.assertRaisesRegex(exception.AuthorizationError,
-                                    "oauth:tumblr"):
+        with self.assertRaises(exception.AbortExtraction) as result:
             tumblr.TumblrAPI._call(self.api, "/v2/blog/@@cats/posts/12345", {})
+        self.assertEqual(result.exception.args, (data,))
 
 
 if __name__ == "__main__":
