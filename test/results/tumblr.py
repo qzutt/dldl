@@ -10,6 +10,16 @@ from gallery_dl import exception
 
 __tests__ = (
 {
+    "#url"     : "https://www.tumblr.com/communities/cats",
+    "#class"   : tumblr.TumblrCommunityExtractor,
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/cats/post/12345",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+},
+
+{
     "#url"     : "http://demo.tumblr.com/",
     "#class"   : tumblr.TumblrUserExtractor,
     "#options" : {"posts": "photo"},

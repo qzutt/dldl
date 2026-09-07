@@ -31,13 +31,7 @@ class TumblrExtractor(Extractor):
     archive_fmt = "{id}_{num}"
 
     def _init(self):
-        if name := self.groups[1]:
-            if not name.startswith("t:"):
-                name += ".tumblr.com"
-            self.blog = name
-        else:
-            self.blog = self.groups[0] or self.groups[2]
-
+        self.blog = self._blog_identifier()
         self.api = TumblrAPI(self)
         self.types = self._setup_posttypes()
         self.avatar = self.config("avatar", False)
@@ -65,6 +59,13 @@ class TumblrExtractor(Extractor):
             self._skip_reblog = self._skip_reblog_same_blog
 
         self.date_min, self.api.before = self._get_date_min_max(0, None)
+
+    def _blog_identifier(self):
+        if name := self.groups[1]:
+            if not name.startswith("t:"):
+                name += ".tumblr.com"
+            return name
+        return self.groups[0] or self.groups[2]
 
     def skip_date(self, date):
         self.api.before = int(dt.to_ts(date))
@@ -410,6 +411,101 @@ class TumblrSearchExtractor(TumblrExtractor):
         return self.api.search(text.unquote(search), params, mode, post_type)
 
 
+class TumblrCommunityExtractor(TumblrExtractor):
+    """Extractor for posts in a Tumblr community"""
+    subcategory = "community"
+    directory_fmt = ("{category}", "communities", "{community[name]}")
+    pattern = (r"(?:https?://)?(?:www\.)?tumblr\.com/communities/"
+               r"(?!(?:browse|new)(?:[/?#]|$))([\w-]+)/?(?:[?#].*)?$")
+    example = "https://www.tumblr.com/communities/COMMUNITY"
+
+    def _blog_identifier(self):
+        return "@@" + self.groups[0]
+
+    def posts(self):
+        return self.api.community_posts(self.groups[0])
+
+
+class TumblrCommunityPostExtractor(TumblrCommunityExtractor):
+    """Extractor for a single Tumblr community post"""
+    subcategory = "community-post"
+    pattern = (r"(?:https?://)?(?:www\.)?tumblr\.com/communities/"
+               r"([\w-]+)/post/(\d+)(?:[/?#]|$)")
+    example = "https://www.tumblr.com/communities/COMMUNITY/post/12345"
+
+    def posts(self):
+        self.date_min = 0
+        post = self.api.community_post(*self.groups)
+        if post["type"] == "blocks":
+            post["type"] = "text"
+            if post.get("parent_post_id"):
+                post["reblogged_from_id"] = post["parent_post_id"]
+                if trail := post.get("trail"):
+                    post["reblogged_from_name"] = trail[-1]["blog"]["name"]
+                    post["reblogged_root_uuid"] = trail[0]["blog"].get("uuid")
+        return (post,)
+
+    def _setup_posttypes(self):
+        return POST_TYPES
+
+    def _extract_files(self, post):
+        files = []
+        seen = set()
+        trail = post.get("trail", ())
+        mode = self.config("inline", True)
+        if mode == "reblog":
+            sources = (post,)
+        elif mode == "original":
+            sources = trail or (post,)
+        else:
+            sources = (*trail, post)
+
+        for source in sources:
+            for block in source.get("content", ()):
+                kind = block["type"]
+                if kind == "image":
+                    media = [m for m in block.get("media", ())
+                             if not m.get("cropped")]
+                    if not media:
+                        continue
+                    media = max(media, key=lambda m: (
+                        m.get("width", 0) * m.get("height", 0)))
+                    url = media["url"]
+                elif kind in ("video", "audio", "link"):
+                    media = block.get("media")
+                    if not media:
+                        if self.external and (url := block.get("url")):
+                            if url not in seen:
+                                seen.add(url)
+                                files.append((Message.Queue, url, {
+                                    "source": "external", "extension": None,
+                                }))
+                        continue
+                    url = media["url"]
+                else:
+                    continue
+
+                if url in seen:
+                    continue
+                seen.add(url)
+                if kind == "image":
+                    file = {"source": "photo", "photo": media.copy()}
+                    if (self.original and "/s2048x3072/" in url and
+                            not media.get("has_original_dimensions")):
+                        url, fallback = self._original_photo(url)
+                        if fallback:
+                            file["_fallback"] = self._original_image_fallback(
+                                url, post["id"])
+                    file["photo"]["url"] = url
+                    files.append(self._prepare_image(url, file))
+                else:
+                    if kind == "video":
+                        url = self._original_video(url)
+                    files.append(self._prepare(url, {"source": kind}))
+
+        return files
+
+
 class TumblrAPI(oauth.OAuth1API):
     """Interface for the Tumblr API v2
 
@@ -494,6 +590,33 @@ class TumblrAPI(oauth.OAuth1API):
 
         return self._pagination(endpoint, params)
 
+    def community_post(self, community, post_id):
+        endpoint = f"/v2/blog/@@{community}/posts/{post_id}"
+        params = {"reblog_info": "true"}
+        if self.api_key:
+            params["api_key"] = self.api_key
+        return self._call(endpoint, params)
+
+    def community_posts(self, community):
+        endpoint = f"/v2/communities/{community}/timeline"
+        params = {"type": "recent", "reblog_info": "true"}
+        if self.api_key:
+            params["api_key"] = self.api_key
+
+        while True:
+            data = self._call(endpoint, params)["timeline"]
+            for post in data["elements"]:
+                if "timestamp" not in post:
+                    continue
+                if self.before and post["timestamp"] > self.before:
+                    continue
+                yield post
+            link = data.get("_links", {}).get("next")
+            if not link:
+                return
+            endpoint = link["href"]
+            params = {"api_key": self.api_key} if self.api_key else None
+
     def _call(self, endpoint, params, **kwargs):
         url = self.ROOT + endpoint
         kwargs["params"] = params
@@ -513,7 +636,12 @@ class TumblrAPI(oauth.OAuth1API):
 
             self.log.debug(data)
 
-            if status == 403:
+            if status == 401:
+                raise self.exc.AuthorizationError(
+                    "Run 'gallery-dl oauth:tumblr' to authenticate "
+                    "with an account that can view this content")
+
+            elif status == 403:
                 msg = data.get("response")
                 if msg == "You do not have permission to view this blog" and \
                         self.api_key is None:

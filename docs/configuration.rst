@@ -7193,6 +7193,9 @@ Description
     ``"offset"``
         Post offset number
 
+    Community feeds always follow the API's cursor links. ``offset`` does not
+    apply to communities. Date limits filter the community's latest-post feed.
+
 
 extractor.tumblr.ratelimit
 --------------------------

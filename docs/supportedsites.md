@@ -1844,7 +1844,9 @@ Consider all listed sites to potentially be NSFW.
 <tr id="tumblr" title="tumblr">
     <td>Tumblr</td>
     <td>https://www.tumblr.com/</td>
-    <td><span title="https://www.tumblr.com/BLOG/day/1970/01/01">Days</span> |
+    <td><span title="https://www.tumblr.com/communities/COMMUNITY">Communities</span> |
+        <span title="https://www.tumblr.com/communities/COMMUNITY/post/12345">Community Posts</span> |
+        <span title="https://www.tumblr.com/BLOG/day/1970/01/01">Days</span> |
         <span title="https://www.tumblr.com/BLOG/followers">Followers</span> |
         <span title="https://www.tumblr.com/BLOG/following">Followed Users</span> |
         <span title="https://www.tumblr.com/BLOG/likes">Likes</span> |
