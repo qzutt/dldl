@@ -11161,6 +11161,10 @@ extractor.tumblr.api-key & .api-secret
 --------------------------------------
 Type
     ``string``
+Description
+    Community posts require OAuth authentication, including posts in public
+    communities. Run ``gallery-dl oauth:tumblr`` to configure credentials for
+    an account that can view the post.
 How To
     * login and visit Tumblr's
       `Applications <https://www.tumblr.com/oauth/apps>`__ section
