@@ -426,6 +426,7 @@ class TumblrCommunityPostExtractor(TumblrExtractor):
         self.date_min = 0
         post = self.api.community_post(*self.groups)
         if post["type"] == "blocks":
+            # Use a legacy post type accepted by the shared extraction flow.
             post["type"] = "text"
             if post.get("parent_post_id"):
                 post["reblogged_from_id"] = post["parent_post_id"]
@@ -467,7 +468,8 @@ class TumblrCommunityPostExtractor(TumblrExtractor):
                             if url not in seen:
                                 seen.add(url)
                                 files.append((Message.Queue, url, {
-                                    "source": "external", "extension": None,
+                                    "source": "external",
+                                    "extension": None,
                                 }))
                         continue
                     url = media["url"]
