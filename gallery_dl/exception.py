@@ -25,7 +25,8 @@ Exception
       │    │    └── DirectoryFormatError
       │    ├── FilterError
       │    ├── InputFileError
-      │    └── NoExtractorError
+      │    ├── NoExtractorError
+      │    └── IncompatibleConfigError
       └── ControlException
            ├── StopExtraction
            ├── AbortExtraction
@@ -33,7 +34,6 @@ Exception
            ├── RestartExtraction
            └── StopDownload
 """
-
 
 class GalleryDLException(Exception):
     """Base class for GalleryDL exceptions"""
@@ -158,6 +158,8 @@ class InputFileError(InputError):
 class NoExtractorError(InputError):
     """No extractor can handle the given URL"""
 
+class IncompatibleConfigError(InputError):
+    """Configuration is incompatible with itself or the underlying platform"""
 
 ###############################################################################
 # Control Flow ################################################################

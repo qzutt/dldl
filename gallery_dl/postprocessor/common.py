@@ -46,6 +46,7 @@ class PostProcessor():
                     options.get("archive-pragma"),
                     job.pathfmt,
                     "_archive_" + self.name,
+                    archive_opts = options.get("_archive-opts")
                 )
             except Exception as exc:
                 self.log.warning(

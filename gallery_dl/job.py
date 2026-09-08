@@ -758,6 +758,7 @@ class DownloadJob(Job):
                     cfg("archive-mode"),
                     cfg("archive-pragma"),
                     pathfmt,
+                    archive_opts = config.get((), "archive-options"),
                 )
             except Exception as exc:
                 extr.log.warning(
@@ -809,6 +810,7 @@ class DownloadJob(Job):
         if postprocessors := extr.config_accumulate("postprocessors"):
             self.hooks = collections.defaultdict(list)
 
+            archive_opts = config.get((), "archive-options") or {}
             pp_log = self.get_logger("postprocessor")
             pp_conf = config.get((), "postprocessor") or {}
             pp_opts = cfg("postprocessor-options")
@@ -855,6 +857,7 @@ class DownloadJob(Job):
                         name = mode
 
                     pp_dict["__init__"] = None
+                    pp_dict["_archive-opts"] = archive_opts
 
                 pp_cls = postprocessor.find(name)
                 if pp_cls is None:

@@ -10,13 +10,15 @@
 
 import os
 import logging
-from . import util, formatter
+from threading import Lock
+from functools import partial
+from . import util, formatter, exception
 
 log = logging.getLogger("archive")
 
 
 def connect(path, prefix, format,
-            table=None, mode=None, pragma=None, pathfmt=None, cache_key=None):
+            table=None, mode=None, pragma=None, pathfmt=None, cache_key=None, archive_opts={}):
     keygen = formatter.parse(prefix + format).format_map
 
     if isinstance(path, str) and path.startswith(
@@ -24,6 +26,8 @@ def connect(path, prefix, format,
         cls = (DownloadArchivePostgresqlMemory if mode == "memory" else
                DownloadArchivePostgresql)
     else:
+        sqlite_opts = archive_opts.get("sqlite", {})
+
         if isinstance(path, list):
             path = pathfmt.generate_path(path)
         else:
@@ -32,7 +36,14 @@ def connect(path, prefix, format,
                           "no longer supported. Use a list of strings "
                           "instead.")
             path = util.expand_path(path)
+
         cls = DownloadArchiveMemory if mode == "memory" else DownloadArchive
+
+        if sqlite_opts.get("share-connections", False):
+            threadsafety = __import__("sqlite3").threadsafety
+            if threadsafety != 3:
+                raise exception.IncompatibleConfigError(f"Installed sqlite3 library does not support shared connections (threadsafety = {threadsafety}). Either replace sqlite3 with a version that does or disable connection sharing.")
+            cls = partial(SharedArchive, cls)
 
     if pathfmt is not None and table:
         table = formatter.parse(table).format_map(pathfmt.kwdict)
@@ -47,22 +58,25 @@ def sanitize(name):
 class DownloadArchive():
     _sqlite3 = None
 
-    def __init__(self, path, keygen, table=None, pragma=None, cache_key=None):
+    def __init__(self, path, keygen, table=None, pragma=None, cache_key=None, con=None):
         if self._sqlite3 is None:
             DownloadArchive._sqlite3 = __import__("sqlite3")
 
-        try:
-            con = self._sqlite3.connect(
-                path, timeout=60, check_same_thread=False)
-        except self._sqlite3.OperationalError:
-            os.makedirs(os.path.dirname(path))
-            con = self._sqlite3.connect(
-                path, timeout=60, check_same_thread=False)
-        con.isolation_level = None
+        if con is None:
+            try:
+                con = self._sqlite3.connect(
+                    path, timeout=60, check_same_thread=False)
+            except self._sqlite3.OperationalError:
+                os.makedirs(os.path.dirname(path))
+                con = self._sqlite3.connect(
+                    path, timeout=60, check_same_thread=False)
+            self.close = con.close
+        else:
+            self.close = lambda: None
 
+        con.isolation_level = None
         self.keygen = keygen
         self.connection = con
-        self.close = con.close
         self.cursor = cursor = con.cursor()
         self._cache_key = cache_key or "_archive_key"
 
@@ -105,9 +119,9 @@ class DownloadArchive():
 
 class DownloadArchiveMemory(DownloadArchive):
 
-    def __init__(self, path, keygen, table=None, pragma=None, cache_key=None):
+    def __init__(self, path, keygen, table=None, pragma=None, cache_key=None, con=None):
         DownloadArchive.__init__(
-            self, path, keygen, table, pragma, cache_key)
+            self, path, keygen, table, pragma, cache_key, con=con)
         self.keys = set()
 
     def add(self, kwdict):
@@ -140,6 +154,68 @@ class DownloadArchiveMemory(DownloadArchive):
             else:
                 cursor.executemany(stmt, ((key,) for key in self.keys))
 
+class SharedArchive():
+    list_lock = Lock()
+    connections= {}
+
+    def __init__(self, cls, path, keygen, table=None, pragma=None, cache_key=None):
+        self.path = path
+        with SharedArchive.list_lock:
+            self.handle = SharedArchive.connections.get(path)
+            if self.handle is not None:
+                if self.handle.pragma != pragma:
+                    raise exception.IncompatibleConfigError(f"Mismatched archive-pragma: {self.handle.pragma} != {pragma}. To share a connection both archvives must use identical pragma instructions.")
+                connection = self.handle.acquire()
+                self.archive = cls(path, keygen, table, pragma, cache_key, con=connection)
+            else:
+                self.archive = cls(path, keygen, table, pragma, cache_key)
+                connection = self.archive.connection
+                self.handle = self.ConnectionHandle(connection, pragma)
+                SharedArchive.connections[path] = self.handle
+
+    def add(self, kwdict):
+        with self.handle.lock:
+            return self.archive.add(kwdict)
+
+    def check(self, kwdict):
+        with self.handle.lock:
+            return self.archive.check(kwdict)
+
+    def finalize(self):
+        with self.handle.lock:
+            return self.archive.finalize()
+
+    def close(self):
+        with self.handle.lock:
+            archive = self.archive
+            self.archive = None
+        try:
+            archive.close()
+        finally:
+            with SharedArchive.list_lock:
+                if self.handle.release():
+                    SharedArchive.connections[self.path] = None
+                    self.handle.close()
+
+    class ConnectionHandle():
+        def __init__(self, connection, pragma):
+            self.count = 1
+            self.lock = Lock()
+            self.connection = connection
+            self.pragma = pragma
+
+        def acquire(self):
+            self.count += 1
+            return self.connection
+
+        def release(self):
+            self.count -= 1
+            return self.count <= 0
+
+        def close(self):
+            if self.count != 0:
+                log.error(f"Disposing of a shared archive connection with {self.count} active users")
+            self.connection.close()
 
 class DownloadArchivePostgresql():
     _psycopg = None
