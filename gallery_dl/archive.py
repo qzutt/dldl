@@ -10,7 +10,6 @@
 
 import os
 import logging
-from threading import Lock
 from functools import partial
 from . import util, formatter, exception
 
@@ -40,9 +39,6 @@ def connect(path, prefix, format,
         cls = DownloadArchiveMemory if mode == "memory" else DownloadArchive
 
         if sqlite_opts.get("share-connections", False):
-            threadsafety = __import__("sqlite3").threadsafety
-            if threadsafety != 3:
-                raise exception.IncompatibleConfigError(f"Installed sqlite3 library does not support shared connections (threadsafety = {threadsafety}). Either replace sqlite3 with a version that does or disable connection sharing.")
             cls = partial(SharedArchive, cls)
 
     if pathfmt is not None and table:
@@ -155,52 +151,44 @@ class DownloadArchiveMemory(DownloadArchive):
                 cursor.executemany(stmt, ((key,) for key in self.keys))
 
 class SharedArchive():
-    list_lock = Lock()
     connections= {}
 
     def __init__(self, cls, path, keygen, table=None, pragma=None, cache_key=None):
         self.path = path
-        with SharedArchive.list_lock:
-            self.handle = SharedArchive.connections.get(path)
-            if self.handle is not None:
-                if self.handle.pragma != pragma:
-                    raise exception.IncompatibleConfigError(f"Mismatched archive-pragma: {self.handle.pragma} != {pragma}. To share a connection both archvives must use identical pragma instructions.")
-                connection = self.handle.acquire()
-                self.archive = cls(path, keygen, table, pragma, cache_key, con=connection)
-            else:
-                self.archive = cls(path, keygen, table, pragma, cache_key)
-                connection = self.archive.connection
-                self.handle = self.ConnectionHandle(connection, pragma)
-                SharedArchive.connections[path] = self.handle
+        self.handle = SharedArchive.connections.get(path)
+        if self.handle is not None:
+            if self.handle.pragma != pragma:
+                raise exception.IncompatibleConfigError(f"Mismatched archive-pragma: {self.handle.pragma} != {pragma}. To share a connection both archvives must use identical pragma instructions.")
+            connection = self.handle.acquire()
+            self.archive = cls(path, keygen, table, pragma, cache_key, con=connection)
+        else:
+            self.archive = cls(path, keygen, table, pragma, cache_key)
+            connection = self.archive.connection
+            self.handle = self.ConnectionHandle(connection, pragma)
+            SharedArchive.connections[path] = self.handle
 
     def add(self, kwdict):
-        with self.handle.lock:
-            return self.archive.add(kwdict)
+        return self.archive.add(kwdict)
 
     def check(self, kwdict):
-        with self.handle.lock:
-            return self.archive.check(kwdict)
+        return self.archive.check(kwdict)
 
     def finalize(self):
-        with self.handle.lock:
-            return self.archive.finalize()
+        return self.archive.finalize()
 
     def close(self):
-        with self.handle.lock:
-            archive = self.archive
-            self.archive = None
+        archive = self.archive
+        self.archive = None
         try:
             archive.close()
         finally:
-            with SharedArchive.list_lock:
-                if self.handle.release():
-                    SharedArchive.connections[self.path] = None
-                    self.handle.close()
+            if self.handle.release():
+                SharedArchive.connections[self.path] = None
+                self.handle.close()
 
     class ConnectionHandle():
         def __init__(self, connection, pragma):
             self.count = 1
-            self.lock = Lock()
             self.connection = connection
             self.pragma = pragma
 

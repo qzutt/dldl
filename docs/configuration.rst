@@ -10570,12 +10570,7 @@ Default
     ``false``
 Description
     If two sqlite archives resolve to the same path and this option is enabled, then gallery-dl will use the same sqlite connection for both archives. This is useful when the archive is configured to use the exclusive locking mode as that prevents multiple connections to the same database even if they originate from the same process.
-
-    Enabling this option comes with two limitations:
-
-    * The underlying sqlite library must support connection sharing (`sqlite3.threadsafety <https://docs.python.org/3/library/sqlite3.html#sqlite3.threadsafety>`__ must be set to ``3``).
-
-    * In order for archives to share a connection they must be configured with identical `archive-pragma <extractor.*.archive-pragma_>`__ statements. If two archives resolve to the same path but use different pragma instructions then the connection cannot be shared and all but one archive will fail to open.
+    In order for archives to share a connection they must be configured with identical `archive-pragma <extractor.*.archive-pragma_>`__ statements. If two archives resolve to the same path but use different pragma instructions then the connection cannot be shared and all but one archive will fail to open.
 
 
 extractor.modules
