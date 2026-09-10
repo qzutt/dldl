@@ -7,6 +7,8 @@
 # published by the Free Software Foundation.
 
 """Extractors for https://www.dcinside.com/"""
+import json
+import re
 
 from .common import GalleryExtractor, Extractor, Message
 from .. import text
@@ -23,25 +25,61 @@ class DcinsideGalleryExtractor(GalleryExtractor):
                r"(/(?:mgallery/)?board/view/?\?([^#]+))")
     example = "https://gall.dcinside.com/board/view/?id=ID&no=12345"
 
+    json_str_pattern = re.compile(
+        r'(?P<key>".*?")\s*:\s*"'
+        r'(?P<value>.*?)"'
+        r'(?=\s*,\s*"[\w@]+"\s*:|\s*[}\]])',
+        re.DOTALL
+    )
+
+    @staticmethod
+    def _escape_quotes(match):
+        key = match.group("key")
+        value = json.dumps(match.group("value"))[1:-1]
+        return f'{key}:"{value}"'
+
+    @classmethod
+    def _extract_post(cls, page):
+        for text_ in text.extract_iter(page,'/ld+json">', '</script>'):
+            cleaned = cls.json_str_pattern.sub(cls._escape_quotes, text_)
+            data = json.loads(cleaned)
+            if data["@type"] == "DiscussionForumPosting":
+                return data
+        return {}
+
     def metadata(self, page):
-        # potentially invalid JSON-LD due to unescaped " quotes
-        # -> extract data manually
-        extr = text.extract_from(page)
+        post = self._extract_post(page)
+
+        if author := post.get("author"):
+            display_name = author["name"]
+            username = author["url"].split("/")[-1]
+        else:
+            display_name = None
+            username = None
+
+        if stats := post.get("interactionStatistic"):
+            for stat in stats:
+                type_ = stat["interactionType"].lower()
+                if "comment" in type_:
+                    comments = stat["userInteractionCount"]
+                elif "view" in type_:
+                    views = stat["userInteractionCount"]
+        else:
+            comments = None
+            views = None
+
         params = text.parse_query(self.groups[1])
 
         return {
             "id"      : text.parse_int(params.get("no")),
             "board"   : params.get("id"),
-            "title"   : extr('"headline":"', '",\r'),
-            "content" : extr('"articleBody":"', '",\r'),
-            "date"    : self.parse_datetime_iso(extr(
-                '"datePublished":"', '"')),
-            "display_name" : extr('"name":"', '",\r'),
-            "username"     : extr('"url":"https://gallog.dcinside.com/', '"'),
-            "comments"     : text.parse_int(extr(
-                '"userInteractionCount": ', ' ')),
-            "views"        : text.parse_int(extr(
-                '"userInteractionCount": ', ' ')),
+            "title"   : post.get("headline"),
+            "content" : post.get("articleBody"),
+            "date"    : self.parse_datetime_iso(post.get("datePublished")),
+            "display_name" : display_name,
+            "username"     : username,
+            "comments"     : comments,
+            "views"        : views,
             "_http_headers": {"Accept-Encoding": "identity"},
         }
 
@@ -58,8 +96,9 @@ class DcinsideGalleryExtractor(GalleryExtractor):
                 }))
             return results
 
-        if image := text.extr(page, '"image":{', '}'):
-            url = text.extr(image, '"URL":"', '"')
+        post = self._extract_post(page)
+        if img := post.get("image"):
+            url = img["URL"]
             return ((url, {"extension": "jpg"}),)
 
 
