@@ -24,6 +24,7 @@ class DcinsideGalleryExtractor(GalleryExtractor):
     pattern = (r"(?:https?://)?gall\.dcinside\.com"
                r"(/(?:mgallery/)?board/view/?\?([^#]+))")
     example = "https://gall.dcinside.com/board/view/?id=ID&no=12345"
+    request_interval = (0.5, 1.5)
 
     json_str_pattern = re.compile(
         r'(?P<key>".*?")\s*:\s*"'
