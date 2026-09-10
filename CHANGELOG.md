@@ -3,6 +3,7 @@
 ## 1.32.11 - 2026-09-04
 ### Extractors
 - **Additions**
+  - [coomerfans] add support
   - [kokonotsuba] add generic extractors for kokonotsuba imageboards
 - **Removals**
   - [3dbooru] remove module
