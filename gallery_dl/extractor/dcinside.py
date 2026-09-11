@@ -51,23 +51,20 @@ class DcinsideGalleryExtractor(GalleryExtractor):
     def metadata(self, page):
         post = self._extract_post(page)
 
+        display_name = None
+        username = None
         if author := post.get("author"):
             display_name = author["name"]
             username = author["url"].split("/")[-1]
-        else:
-            display_name = None
-            username = None
 
-        if stats := post.get("interactionStatistic"):
-            for stat in stats:
-                type_ = stat["interactionType"].lower()
-                if "comment" in type_:
-                    comments = stat["userInteractionCount"]
-                elif "view" in type_:
-                    views = stat["userInteractionCount"]
-        else:
-            comments = None
-            views = None
+        comments = None
+        views = None
+        for stat in post.get("interactionStatistic") or ():
+            type_ = stat["interactionType"].lower()
+            if "comment" in type_:
+                comments = stat["userInteractionCount"]
+            elif "view" in type_:
+                views = stat["userInteractionCount"]
 
         params = text.parse_query(self.groups[1])
 
