@@ -8,8 +8,8 @@
 
 """Extractors for https://e-hentai.org/ and https://exhentai.org/"""
 
-from .common import Extractor, Message
-from .. import text, util
+from gallery_dl.extractor.common import Extractor, Message
+from gallery_dl import text, util
 import collections
 import itertools
 import math
@@ -145,8 +145,11 @@ class ExhentaiGalleryExtractor(ExhentaiExtractor):
         expected = self.count
         try:
             import sqlite3
-            # SQLite archive (default in recent gallery-dl versions)
-            if archive_path.lower().endswith(".db"):
+            # SQLite archives are identified by their file signature, not name.
+            with open(archive_path, "rb") as archive_file:
+                is_sqlite = archive_file.read(16) == b"SQLite format 3\x00"
+
+            if is_sqlite:
                 with sqlite3.connect(archive_path) as db:
                     count = db.execute(
                         "SELECT COUNT(*) FROM archive WHERE entry LIKE ?",
