@@ -24,7 +24,7 @@ import collections
 import urllib.parse
 from http.cookiejar import Cookie
 from email.utils import mktime_tz, parsedate_tz
-from . import text, dt, version, exception
+from . import text, dt, version, exception, config
 
 
 def bencode(num, alphabet="0123456789"):
@@ -431,10 +431,41 @@ def git_head():
 
 
 def expand_path(path):
-    """Expand environment variables and tildes (~)"""
+    """Expand environment variables, tildes (~) and custom path roots"""
     if not path:
         return path
-    return os.path.expandvars(os.path.expanduser(path))
+    return os.path.expandvars(os.path.expanduser(expand_root(path)))
+
+def expand_root(path, fail_on_no_roots=False):
+    """Recursively expands a custom path root in the given path"""
+    if not path.startswith("#"):
+        return path
+
+    roots = config.get((), "path-roots")
+    if roots is None:
+        if fail_on_no_roots:
+            raise exception.InputError(f"Path contains a custom root but no roots have been configured: {path}")
+        return path
+
+    def expand(path, roots, seen=[]):
+        if "\\" in path:
+            raise exception.InputError(f"Backslashes are not supported in paths with custom roots: {path}")
+
+        root, sep, suffix = path.partition("/")
+        root = root[1:]
+
+        if root in seen:
+            seen.append(root)
+            raise exception.InputError(f"Encountered cycle in path roots [{" -> ".join(seen)}]")
+        seen.append(root)
+        if (new_root := roots.get(root)) is None:
+            raise exception.InputError(f"Encountered invalid path root \"{root}\" while resolving [{" -> ".join(seen)}]")
+        if new_root.startswith("#"):
+            new_root = expand(new_root, roots, seen)
+
+        return new_root + sep + suffix
+
+    return expand(path, roots)
 
 
 def remove_file(path):

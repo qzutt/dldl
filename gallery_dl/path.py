@@ -338,6 +338,8 @@ class PathFormat():
                 root = os.path.expanduser(root[1:])
             elif root.startswith(":$"):
                 root = os.environ.get(root[2:])
+            elif root.startswith(":#"):
+                root = util.expand_root(root[1:], fail_on_no_roots=True)
         elif WINDOWS:
             s = root[:3].replace("/", "\\")
             if not s.startswith(":", 1) and not s.startswith("\\\\"):

@@ -11092,6 +11092,23 @@ Description
     ``naver`` config settings available for ``naver-blog`` extractors as well.
 
 
+path-roots
+----------
+Type
+    ``object`` (`name` -> |Path|_)
+Example
+    .. code:: json
+
+        {
+            "config": "~/.config/gallery-dl",
+            "cookies": "#config/cookies"
+        }
+
+Description
+    Defines a set of custom path roots that can be used in both |Path|_ and |Path+|_ instances.
+    Custom roots are themselves paths and may reference other roots for as long as they don't reference themselves.
+
+
 jinja.environment
 -----------------
 Type
@@ -11631,6 +11648,7 @@ Example
     * ``"~/path/to/file.ext"``
     * ``"$HOME/path/to/file.ext"``
     * ``"C:\\path\\to\\file.ext"``
+    * ``#custom_root/file.ext`` (only if `path-roots`_ is present)
 Description
     A |Path|_ is a ``string`` representing the location
     of a file or directory.
@@ -11638,6 +11656,10 @@ Description
     Simple `tilde expansion <https://docs.python.org/3/library/os.path.html#os.path.expanduser>`__
     and `environment variable expansion <https://docs.python.org/3/library/os.path.html#os.path.expandvars>`__
     is supported.
+
+    If `path-roots`_ is present then a |Path|_ may optionally be prefixed with a `#` to use a custom path
+    root. The characters between the `#` and the first separator will be treated as a root name and
+    replaced with the path defined in `path-roots`_ for that name.
 Note
     In Windows environments,
     both backslashes ``\`` as well as forward slashes ``/``
@@ -11653,6 +11675,9 @@ Note
 
     in a JSON file.
 
+    Backslashes are not supported for paths containing `custom roots <path-roots_>`__. In those paths a forward
+    slash ``/`` must always be used regardless of the current environment.
+
 
 Path+
 -----
@@ -11664,6 +11689,7 @@ Example
     * ``[":b", "{category}", "{user}.sqlite3"]``
     * ``[":~", "gdl", "{category}", "{user}.sqlite3"]``
     * ``[":$HOME", "gdl", "{category}", "{user}.sqlite3"]``
+    * ``[":#archives", "{category}", "{user}.sqlite3"]`` (only if `path-roots`_ is present)
     * ``["/opt", "archives", "{category}", "{user}.sqlite3"]``
     * ``["C:", "archives", "{category}", "{user}.sqlite3"]``
     * ``["\\\\server\\archives", "{category}", "{user}.sqlite3"]``
@@ -11686,6 +11712,8 @@ Description
         (`os.path.expanduser <https://docs.python.org/3/library/os.path.html#os.path.expanduser>`__)
     ``":$ENV"`` (``$`` + environment variable name)
         value of environment variable
+    ``":#ROOT"`` (``#`` + root name)
+        The path represented by the custom path root (only available if `path-roots`_ is present)
 
     Use ``<drive-letter>:`` or ``\\`` on Windows
     or ``/`` on other platforms
