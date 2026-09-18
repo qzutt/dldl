@@ -19,6 +19,8 @@ BASE_PATTERN = (
     r"([\w-]+\.tumblr\.com)))"
 )
 
+COMMUNITY_PATTERN = r"(?:https?://)?(?:www\.)?tumblr\.com/communities/"
+
 POST_TYPES = {"text", "quote", "link", "answer", "video",
               "audio", "photo", "chat", "search"}
 
@@ -411,16 +413,26 @@ class TumblrSearchExtractor(TumblrExtractor):
         return self.api.search(text.unquote(search), params, mode, post_type)
 
 
-class TumblrCommunityPostExtractor(TumblrExtractor):
-    """Extractor for a single Tumblr community post"""
-    subcategory = "community-post"
+class TumblrCommunityExtractor(TumblrExtractor):
+    """Extractor for posts in a Tumblr community"""
+    subcategory = "community"
     directory_fmt = ("{category}", "communities", "{community[name]}")
-    pattern = (r"(?:https?://)?(?:www\.)?tumblr\.com/communities/"
-               r"([\w-]+)/post/(\d+)(?:[/?#]|$)")
-    example = "https://www.tumblr.com/communities/COMMUNITY/post/12345"
+    pattern = (COMMUNITY_PATTERN +
+               r"(?!(?:browse|new)(?:[/?#]|$))([\w-]+)/?(?:[?#].*)?$")
+    example = "https://www.tumblr.com/communities/COMMUNITY"
 
     def _blog_identifier(self):
         return "@@" + self.groups[0]
+
+    def posts(self):
+        return self.api.community_posts(self.groups[0])
+
+
+class TumblrCommunityPostExtractor(TumblrCommunityExtractor):
+    """Extractor for a single Tumblr community post"""
+    subcategory = "community-post"
+    pattern = COMMUNITY_PATTERN + r"([\w-]+)/post/(\d+)(?:[/?#]|$)"
+    example = "https://www.tumblr.com/communities/COMMUNITY/post/12345"
 
     def posts(self):
         self.date_min = 0
@@ -587,6 +599,26 @@ class TumblrAPI(oauth.OAuth1API):
         if self.api_key:
             params["api_key"] = self.api_key
         return self._call(endpoint, params)
+
+    def community_posts(self, community):
+        endpoint = f"/v2/communities/{community}/timeline"
+        params = {"type": "recent", "reblog_info": "true"}
+        if self.api_key:
+            params["api_key"] = self.api_key
+
+        while True:
+            data = self._call(endpoint, params)["timeline"]
+            for post in data["elements"]:
+                if "timestamp" not in post:
+                    continue
+                if self.before and post["timestamp"] > self.before:
+                    continue
+                yield post
+            link = data.get("_links", {}).get("next")
+            if not link:
+                return
+            endpoint = link["href"]
+            params = {"api_key": self.api_key} if self.api_key else None
 
     def _call(self, endpoint, params, **kwargs):
         url = self.ROOT + endpoint
