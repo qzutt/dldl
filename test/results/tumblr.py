@@ -10,11 +10,6 @@ from gallery_dl import exception
 
 __tests__ = (
 {
-    "#url"     : "https://www.tumblr.com/communities/cats",
-    "#class"   : tumblr.TumblrCommunityExtractor,
-},
-
-{
     "#url"     : "https://www.tumblr.com/communities/vintagee-eroticaa",
     "#class"   : tumblr.TumblrCommunityExtractor,
     "#auth"    : True,

@@ -7114,8 +7114,6 @@ Default
 Description
     Ignore all posts published before/after this date.
 
-    Community feeds are filtered by date while following the API's cursor links.
-
 
 extractor.tumblr.external
 -------------------------
@@ -7194,9 +7192,6 @@ Description
         Timestamp of last post
     ``"offset"``
         Post offset number
-
-    Community feeds always follow the API's cursor links. The ``"before"``
-    and ``"offset"`` strategies apply only to blog posts.
 
 
 extractor.tumblr.ratelimit
