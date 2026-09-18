@@ -20,6 +20,8 @@ __tests__ = (
     "#auth"    : True,
     "#range"   : "1",
     "#count"   : 1,
+
+    "community": {"name": "vintagee-eroticaa"},
 },
 
 {
