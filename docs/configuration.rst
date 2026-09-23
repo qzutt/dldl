@@ -10350,6 +10350,49 @@ Description
         `function <python.function_>`__
 
 
+python.args
+-----------
+Type
+    ``list`` of `Format Strings`_
+Example
+    ``["{category}"]``
+Description
+    A list of additional positional arguments that should be passed
+    to the python function. Each format string is evaluated with
+    the current metadata dict at the time the function is invoked.
+
+    If this option is both inherited from a parent defined in the global
+    ``postprocessor`` block and present in the current postprocessor then
+    both are merged by appending the arguments of the current
+    postprocessor to the arguments of the parent.
+
+    If `python.mode`_ is not ``function`` then this option is ignored.
+
+python.kwargs
+-------------
+Type
+    ``object`` (`name` → `Format String(s)`_)
+Example
+    .. code:: json
+
+        {
+            "mode": "delete",
+            "author": "{author}"
+        }
+
+Description
+    A list of additional keyword arguments that should be passed to the
+    python function. Each format string is evaluated with the current
+    metadata dict at the time the function is invoked.
+
+    If this option is both inherited from a parent defined in the global
+    ``postprocessor`` block and present in the current postprocessor then
+    both are merged into a single dict. If a key is present in both then
+    the value of the child overwrites the value of the parent.
+
+    If `python.mode`_ is not ``function`` then this option is ignored.
+
+
 rename.from
 -----------
 Type

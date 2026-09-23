@@ -820,8 +820,9 @@ class DownloadJob(Job):
                     pp_dict = pp_conf.get(pp_dict) or {"name": pp_dict}
                 elif "type" in pp_dict:
                     pp_type = pp_dict["type"]
-                    if pp_type in pp_conf:
-                        pp_dict = {**pp_conf[pp_type], **pp_dict}
+                    if (pp_parent := pp_conf.get(pp_type)) is not None:
+                        pp_dict = {**pp_parent, **pp_dict}
+                        pp_dict["_parent"] = pp_parent
                     if "name" not in pp_dict:
                         pp_dict["name"] = pp_type
                 if pp_opts:
