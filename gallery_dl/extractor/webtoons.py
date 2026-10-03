@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 # Copyright 2020 Leonardo Taccari
-# Copyright 2021-2025 Mike Fährmann
+# Copyright 2021-2026 Mike Fährmann
 #
 # This program is free software; you can redistribute it and/or modify
 # it under the terms of the GNU General Public License version 2 as
@@ -20,7 +20,8 @@ class WebtoonsBase():
     category = "webtoons"
     root = "https://www.webtoons.com"
     directory_fmt = ("{category}", "{comic}")
-    filename_fmt = "{episode_no}-{num:>02}{type:?-//}.{extension}"
+    filename_fmt = ("{episode_no}-{num:>02}{type:?-//}{sortOrder:?//}."
+                    "{extension}")
     archive_fmt = "{title_no}_{episode_no}_{num}"
     cookies_domain = ".webtoons.com"
     request_interval = (0.5, 1.5)
@@ -155,7 +156,6 @@ class WebtoonsEpisodeExtractor(WebtoonsBase, GalleryExtractor):
         return assets
 
     def _asset_bgm(self, assets, bgm_list):
-        import binascii
         params = {
             #  "quality"     : "MIDDLE",
             "quality"     : "HIGH",  # no difference to 'MIDDLE'
@@ -179,7 +179,7 @@ class WebtoonsEpisodeExtractor(WebtoonsBase, GalleryExtractor):
             data = self.request_json(
                 url, params=params, headers=headers, interval=False)
             token = data["result"]["playToken"]
-            data = util.json_loads(binascii.a2b_base64(token).decode())
+            data = util.json_loads(util.b64decode(token))
             audio = data["audioInfo"]
             play = bgm.get("playImageUrl", "")
             stop = bgm.get("stopImageUrl", "")

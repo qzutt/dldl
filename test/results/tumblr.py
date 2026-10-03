@@ -188,18 +188,24 @@ __tests__ = (
     "#url"     : "https://mikf123.tumblr.com/post/167633596145/video-post",
     "#class"   : tumblr.TumblrPostExtractor,
     "#count"   : 2,
+
+    "source": {"video", "inline"},
 },
 
 {
     "#url"     : "https://mikf123.tumblr.com/post/167770026604/audio-post",
     "#class"   : tumblr.TumblrPostExtractor,
     "#count"   : 2,
+
+    "source": {"audio", "inline"},
 },
 
 {
     "#url"     : "https://mikf123.tumblr.com/post/172687798174/photo-post",
     "#class"   : tumblr.TumblrPostExtractor,
     "#count"   : 4,
+
+    "source": "photo",
 },
 
 {
@@ -343,6 +349,56 @@ __tests__ = (
     "tags"      : ["ハナヤマ　らくがき"],
     "title"     : "本日のらくがき(7/19)",
     "type"      : "text",
+},
+
+{
+    "#url"     : "https://www.tumblr.com/mikf123/821928825928761344/reblog-text-content-with-inline-media",
+    "#class"   : tumblr.TumblrPostExtractor,
+    "#options" : {"inline": "original"},
+    "#results" : "https://64.media.tumblr.com/f271654b2a1154b9ed5a8eaf19958544/38634e1186017404-c1/s99999x99999/665f81d62b05a26fe7519c3da0a093cfff8f560a.jpg",
+
+    "source": "inline",
+},
+
+{
+    "#url"     : "https://www.tumblr.com/mikf123/821928825928761344/reblog-text-content-with-inline-media",
+    "#class"   : tumblr.TumblrPostExtractor,
+    "#options" : {"inline": "reblog"},
+    "#results" : "https://64.media.tumblr.com/6fde2c979140a9991c539f350173ddd5/6dda6f0489857d66-11/s99999x99999/515897409b32223137fe0febc3e332c854cf3784.png",
+
+    "source": "inline",
+},
+
+{
+    "#url"     : "https://www.tumblr.com/pangur-and-grim/822672895959498752/i-went-to-pick-up-a-new-book-and-thrilled-to-see",
+    "#class"   : tumblr.TumblrPostExtractor,
+    "#results" : (
+        "https://64.media.tumblr.com/52804c305ae921b2ec9345cf2dc7ae1d/31b4ad214a07c090-09/s99999x99999/e65939bc8efe358dffa40f703aeaaf695e7a694a.png",
+        "https://64.media.tumblr.com/2070fab9e473df127a1ddf15a4c8eb76/e961f538a8e5e7b9-e8/s99999x99999/53cbeaea628f4e37c4ee5d2d5215577a2bc243ff.jpg",
+    ),
+
+    "keepreading": False,
+    "source": {"question", "answer"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/claredelun3e/825259888123035648",
+    "#comment" : "files below 'Keep Reading' cut (#391)",
+    "#class"   : tumblr.TumblrPostExtractor,
+    "#options" : {"file-filter": "keepreading"},
+    "#results" : "https://64.media.tumblr.com/93f5b5aefeec5a2b650cd20a871ce3cc/2ef65ca09d33fb3e-b9/s99999x99999/b2887332f0c18243cf3d7fe4774720f6f7fa6cc8.jpg",
+
+    "count"      : 2,
+    "date"       : "dt:2026-08-18 04:59:19",
+    "extension"  : "jpg",
+    "filename"   : "b2887332f0c18243cf3d7fe4774720f6f7fa6cc8",
+    "hash"       : "b2887332f0c18243cf3d7fe4774720f6f7fa6cc8",
+    "id"         : 825259888123035648,
+    "keepreading": True,
+    "num"        : 2,
+    "post_url"   : "https://www.tumblr.com/blog/view/claredelun3e/825259888123035648",
+    "slug"       : "that-cat-reminded-me-of-him-cat-in-question",
+    "source"     : "inline",
 },
 
 {

@@ -23,27 +23,36 @@ except ImportError:
 CATEGORY_MAP = {
     "2chan"          : "Futaba Channel",
     "35photo"        : "35PHOTO",
+    "4archive"       : "4Archive",
+    "4chanarchives"  : "4ChanAArchives",
     "adultempire"    : "Adult Empire",
+    "adultphotosets" : "AdultPhotoSets",
     "agnph"          : "AGNPH",
     "ahottie"        : "AHottie",
     "aibooru"        : "AIBooru",
     "allgirlbooru"   : "All girl",
     "allporncomic"   : "AllPornComic",
+    "animepictures"  : "Anime pictures and wallpapers",
     "ao3"            : "Archive of Our Own",
     "archivedmoe"    : "Archived.Moe",
     "archiveofsins"  : "Archive of Sins",
     "arena"          : "Are.na",
+    "artfight"       : "Art Fight",
     "artstation"     : "ArtStation",
     "aryion"         : "Eka's Portal",
     "atfbooru"       : "ATFBooru",
     "atfforum"       : "All The Fallen",
     "azurlanewiki"   : "Azur Lane Wiki",
     "b4k"            : "arch.b4k.dev",
+    "bakashots"      : "BakaCOMPARE",
     "baraag"         : "baraag",
+    "batcave"        : "BatCave.biz",
     "batoto"         : "BATO.TO",
     "bbc"            : "BBC",
+    "bilibili"       : "BiliBili",
     "blacktowhite"   : "BlacktoWhite",
     "booth"          : "BOOTH",
+    "bunkr"          : "BUNKR",
     "celebforum"     : "celebforum",
     "cfake"          : "Celebrity Fakes",
     "cien"           : "Ci-en",
@@ -51,8 +60,10 @@ CATEGORY_MAP = {
     "comedywildlifephoto": "Comedy Wildlife Photography Awards",
     "comicartfans"   : "Comic Art Fans",
     "comicvine"      : "Comic Vine",
+    "coomerfans"     : "Coomer Fans",
     "cyberfile"      : "CyberFile",
     "dankefuerslesen": "Danke fürs Lesen",
+    "dcinside"       : "DCinside",
     "deviantart"     : "DeviantArt",
     "drawfriends"    : "Draw Friends",
     "dynastyscans"   : "Dynasty Reader",
@@ -61,7 +72,7 @@ CATEGORY_MAP = {
     "e6ai"           : "e6AI",
     "erome"          : "EroMe",
     "eporner"        : "EPORNER",
-    "everia"         : "EVERIA.CLUB",
+    "everia"         : "Everia.club",
     "e-hentai"       : "E-Hentai",
     "exhentai"       : "ExHentai",
     "fallenangels"   : "Fallen Angels Scans",
@@ -74,8 +85,12 @@ CATEGORY_MAP = {
     "foriio"         : "foriio",
     "framedsc"       : "FRAMED. Screenshot Community",
     "furaffinity"    : "Fur Affinity",
-    "furry34"        : "Furry 34 com",
+    "furry34"        : "Furry 34",
+    "ganknow"        : "Gank",
     "girlswithmuscle": "Girls with Muscle",
+    "Girlsreleased"  : "-GR-",
+    "goonbox"        : "GoonBox",
+    "gurochan"       : "GUROchan",
     "harvardlawnuremberg": "Harvard Law School Nuremberg Trials Project",
     "hatenablog"     : "HatenaBlog",
     "hbrowse"        : "HBrowse",
@@ -107,8 +122,9 @@ CATEGORY_MAP = {
     "imgbox"         : "imgbox",
     "imagechest"     : "ImageChest",
     "imgdrive"       : "ImgDrive.net",
+    "imdb"           : "IMDb",
     "imgkiwi"        : "IMG.Kiwi",
-    "imglike"        : "Nude Celeb",
+    "imglike"        : "Foxglove Vault",
     "imgpile"        : "imgpile",
     "imgpv"          : "IMGPV",
     "imgtaxi"        : "ImgTaxi.com",
@@ -118,15 +134,17 @@ CATEGORY_MAP = {
     "imhentai"       : "IMHentai",
     "imxto"          : "IMX.to",
     "joyreactor"     : "JoyReactor",
-    "itchio"         : "itch.io",
     "jpgfish"        : "JPG Fish",
     "kabeuchi"       : "かべうち",
     "kaliscan"       : "KaliScan",
+    "khinsider"      : "KHInsider",
+    "leftybooru"     : "leftybooru",
     "mangafire"      : "MangaFire",
     "mangafreak"     : "MangaFreak",
     "mangareader"    : "MangaReader",
     "mangataro"      : "MangaTaro",
     "mgewiki"        : "Monster Girl Encyclopedia Wiki",
+    "onlyhaven"      : "OnlyHaven",
     "s3ndpics"       : "S3ND",
     "schalenetwork"  : "Schale Network",
     "leakgallery"    : "Leak Gallery",
@@ -145,6 +163,7 @@ CATEGORY_MAP = {
     "mariowiki"      : "Super Mario Wiki",
     "mastodon.social": "mastodon.social",
     "mediawiki"      : "MediaWiki",
+    "mgrenders"      : "MG Anime Renders",
     "micmicidol"     : "MIC MIC IDOL",
     "mixdrop"        : "MixDrop",
     "myhentaigallery": "My Hentai Gallery",
@@ -176,9 +195,10 @@ CATEGORY_MAP = {
     "pornreactor"    : "PornReactor",
     "pornstarstube"  : "PORNSTARS.TUBE",
     "postimg"        : "Postimages",
-    "readcomiconline": "Read Comic Online",
+    "prequelfanart"  : "Prequel Fanart",
     "rbt"            : "RebeccaBlackTech",
     "redgifs"        : "RedGIFs",
+    "ricardoadacor"  : "Ricardo Milos Database",
     "rozenarcana"    : "Rozen Arcana",
     "rule34"         : "Rule 34",
     "rule34hentai"   : "Rule34Hentai",
@@ -201,7 +221,9 @@ CATEGORY_MAP = {
     "slideshare"     : "SlideShare",
     "smugmug"        : "SmugMug",
     "socialmediagirlsforum": "Social Media Girls Forums",
+    "sofurry"        : "SoFurry",
     "speakerdeck"    : "Speaker Deck",
+    "steamcommunity" : "Steam Community",
     "steamgriddb"    : "SteamGridDB",
     "subscribestar"  : "SubscribeStar",
     "tbib"           : "The Big ImageBoard",
@@ -214,6 +236,7 @@ CATEGORY_MAP = {
     "thefap"         : "TheFap",
     "thefappeningforum": "The Fappening Forum",
     "thehentaiworld" : "The Hentai World",
+    "thirsthub"      : "ThirstHub",
     "tiktok"         : "TikTok",
     "titsintops"     : "Tits In Tops Forum",
     "tmohentai"      : "TMOHentai",
@@ -221,6 +244,7 @@ CATEGORY_MAP = {
     "turboimagehost" : "TurboImageHost.com",
     "turbo"          : "turbo.cr",
     "vanillarock"    : "もえぴりあ",
+    "vanlifetrader"  : "Vanlife Trader",
     "vidyart2"       : "/v/idyart2",
     "vidyapics"      : "Vidya Booru",
     "vipr"           : "Vipr.im",
@@ -232,6 +256,7 @@ CATEGORY_MAP = {
     "webtoons"       : "WEBTOON",
     "weebcentral"    : "Weeb Central",
     "weebdex"        : "WeebDex",
+    "whitekitten"    : "kitty-booru",
     "wikiart"        : "WikiArt.org",
     "wikigg"         : "wiki.gg",
     "wikimediacommons": "Wikimedia Commons",
@@ -271,6 +296,10 @@ SUBCATEGORY_MAP = {
     "related-pin"    : "related Pins",
     "related-board"  : "",
 
+    "500px": {
+        "groups": "Photo Groups",
+        "post"  : ("Photos", "Videos"),
+    },
     "arcalive": {
         "user": "User Posts",
     },
@@ -325,9 +354,6 @@ SUBCATEGORY_MAP = {
         "favgroup": "Favorite Groups",
         "random"  : "Random Posts",
     },
-    "desktopography": {
-        "site": "",
-    },
     "deviantart": {
         "stash" : "Sta.sh",
         "status": "Status Updates",
@@ -349,10 +375,14 @@ SUBCATEGORY_MAP = {
     "fansly": {
         "lists": "Account Lists",
     },
+    "ganknow": {
+        "user": "User Posts",
+    },
     "fapello": {
         "path": ["Videos", "Trending Posts", "Popular Videos", "Top Models"],
     },
     "furaffinity": {
+        "journals"   : "Journal Listings",
         "submissions": "New Submissions",
     },
     "hatenablog": {
@@ -404,6 +434,12 @@ SUBCATEGORY_MAP = {
         "followed": "Followed Users",
         "nuita" : "Nuita History",
     },
+    "onlyhaven": {
+        "posts": "Post Listings",
+    },
+    "pawchive": {
+        "posts": "Post Listings",
+    },
     "pinterest": {
         "board": "",
         "pinit": "pin.it Links",
@@ -425,7 +461,9 @@ SUBCATEGORY_MAP = {
         "post": "Posts Images",
     },
     "pornhub": {
-        "gifs": "",
+        "asset": ("Avatars", "Banners"),
+        "gif"  : "GIFs",
+        "gifs" : "User GIFs",
     },
     "raddle": {
         "usersubmissions": "User Profiles",
@@ -460,6 +498,10 @@ SUBCATEGORY_MAP = {
     "snapchat": {
         "story": "",
         "spotlight": "",
+    },
+    "steamcommunity": {
+        "game": "Game Media",
+        "user": "User Media",
     },
     "steamgriddb": {
         "asset": "Individual Assets",
@@ -525,6 +567,7 @@ BASE_MAP = {
     "imagehost"   : "Image Hosting Sites",
     "IMHentai"    : "IMHentai and Mirror Sites",
     "jschan"      : "jschan Imageboards",
+    "kokonotsuba" : "Kokonotsuba Imageboards",
     "lolisafe"    : "lolisafe and chibisafe",
     "lynxchan"    : "LynxChan Imageboards",
     "manganelo"   : "MangaNelo and Mirror Sites",
@@ -538,6 +581,70 @@ BASE_MAP = {
 URL_MAP = {
     "blogspot" : "https://www.blogger.com/",
     "wikimedia": "https://www.wikimedia.org/",
+
+    "2ch": (
+        "https://2ch.su/",
+        "https://2ch.org/",
+        "https://2ch.life/",
+        "https://2ch.hk/",
+    ),
+    "8chan": (
+        "https://8chan.moe/",
+        "https://8chan.st/",
+        "https://8chan.cc/",
+    ),
+    "ao3": (
+        "https://archiveofourown.org/",
+        "https://ao3.org/",
+    ),
+    "cien": (
+        "https://ci-en.net/",
+        "https://ci-en.dlsite.com/",
+    ),
+    "civitai": (
+        "https://civitai.com/",
+        "https://civitai.red/",
+    ),
+    "hatenablog": (
+        "https://hatena.blog/",
+    ),
+    "iwara": (
+        "https://www.iwara.tv/",
+        "https://www.iwara.ai/",
+    ),
+    "joyreactor": (
+        "https://joyreactor.com/",
+        "https://joyreactor.cc/",
+    ),
+    "konachan": (
+        "https://konachan.com/",
+        "https://konachan.net/",
+    ),
+    "koofer": (
+        "https://koofr.eu/",
+        "https://app.koofr.net/",
+    ),
+    "mgrenders": (
+        "https://a.mg-renders.net/",
+        "https://h.mg-renders.net/",
+    ),
+    "sankaku": (
+        "https://sankaku.app/",
+        "https://www.sankakucomplex.com/",
+        "https://chan.sankakucomplex.com/",
+    ),
+    "subscribestar": (
+        "https://www.subscribestar.com/",
+        "https://www.subscribestar.adult/",
+    ),
+    "twitter": (
+        "https://x.com/",
+        "https://twitter.com/",
+    ),
+    "vk": (
+        "https://vk.ru/",
+        "https://vk.com/",
+    ),
 }
 
 _OAUTH = '<a href="https://codeberg.org/mikf/gallery-dl#oauth">OAuth</a>'
@@ -555,6 +662,7 @@ AUTH_MAP = {
     "aryion"         : "Supported",
     "atfbooru"       : "Supported",
     "baraag"         : _OAUTH,
+    "batcave"        : _COOKIES,
     "bluesky"        : "Supported",
     "booruvar"       : "Supported",
     "boosty"         : _COOKIES,
@@ -572,6 +680,7 @@ AUTH_MAP = {
     "fantia"         : _COOKIES,
     "flickr"         : _OAUTH,
     "furaffinity"    : _COOKIES,
+    "ganknow"        : _COOKIES,
     "furbooru"       : "API Key",
     "girlswithmuscle": "Supported",
     "horne"          : "Required",
@@ -589,6 +698,7 @@ AUTH_MAP = {
     "nijie"          : "Required",
     "nudostarforum"  : "Supported",
     "patreon"        : _COOKIES,
+    "pawchive"       : "Supported",
     "pawoo"          : _OAUTH,
     "pillowfort"     : "Supported",
     "pinterest"      : _COOKIES,
@@ -655,7 +765,7 @@ def subcategory_text(bc, c, sc):
         if sc in scm:
             txt = scm[sc]
             if not isinstance(txt, str):
-                txt = ", ".join(txt)
+                txt = " | ".join(txt)
             return txt
 
     if bc and bc in SUBCATEGORY_MAP:
@@ -663,7 +773,7 @@ def subcategory_text(bc, c, sc):
         if sc in scm:
             txt = scm[sc]
             if not isinstance(txt, str):
-                txt = ", ".join(txt)
+                txt = " | ".join(txt)
             return txt
 
     if sc in SUBCATEGORY_MAP:
@@ -688,8 +798,9 @@ def category_key(c):
     return category_text(c[0]).lower().lstrip("[")
 
 
-def subcategory_key(sc):
+def extractor_key(extr):
     """Generate sorting keys by subcategory"""
+    sc = extr.subcategory
     return "A" if sc == "issue" else sc
 
 
@@ -708,16 +819,16 @@ def build_extractor_list():
                 base = categories[extr.basecategory]
             else:
                 base = default
-            base[category].append(extr.subcategory)
+            base[category].append(extr)
             if category not in domains:
-                domains[category] = domain(extr)
+                domains[category] = URL_MAP.get(category) or domain(extr)
         else:
             base = categories[extr.basecategory]
             if not extr.instances:
-                base[""].append(extr.subcategory)
+                base[""].append(extr)
                 continue
             for category, root, info in extr.instances:
-                base[category].append(extr.subcategory)
+                base[category].append(extr)
                 if category not in domains:
                     if not root:
                         if category in URL_MAP:
@@ -730,8 +841,8 @@ def build_extractor_list():
 
     # sort subcategory lists
     for base in categories.values():
-        for subcategories in base.values():
-            subcategories.sort(key=subcategory_key)
+        for extractors in base.values():
+            extractors.sort(key=extractor_key)
 
     domains["pixiv-novel"] += "novel"
 
@@ -766,26 +877,11 @@ def build_extractor_list():
     return categories, domains
 
 
-# define table columns
-COLUMNS = (
-    ("Site", 20,
-     lambda bc, c, scs, d: category_text(c)),
-    ("URL" , 35,
-     lambda bc, c, scs, d: d),
-    ("Capabilities", 50,
-     lambda bc, c, scs, d: ", ".join(subcategory_text(bc, c, sc) for sc in scs
-                                     if subcategory_text(bc, c, sc))),
-    ("Authentication", 16,
-     lambda bc, c, scs, d: AUTH_MAP.get(c, "")),
-)
-
-
 def generate_output(columns, categories, domains):
-
     thead = []
     thead.append("<tr>")
     for column in columns:
-        thead.append(f"    <th>{column[0]}</th>")
+        thead.append(f"    <th>{column}</th>")
     thead.append("</tr>")
 
     tbody = []
@@ -801,13 +897,8 @@ def generate_output(columns, categories, domains):
         else:
             clist = sorted(base.items(), key=category_key)
 
-        for category, subcategories in clist:
-            tbody.append(f"""<tr id="{category}" title="{category}">""")
-            for column in columns:
-                domain = domains[category]
-                content = column[2](bcat, category, subcategories, domain)
-                tbody.append(f"    <td>{content}</td>")
-            tbody.append("</tr>")
+        for category, extractors in clist:
+            tbody.extend(generate_row(category, extractors, domains[category]))
 
     NL = "\n"
     GENERATOR = "/".join(os.path.normpath(__file__).split(os.sep)[-2:])
@@ -826,6 +917,42 @@ Consider all listed sites to potentially be NSFW.
 </tbody>
 </table>
 """
+
+
+def generate_row(category, extractors, domain):
+    row = [f"""<tr id="{category}" title="{category}">"""]
+
+    # Site Name
+    row.append(f"    <td>{category_text(category)}</td>")
+
+    # URLs
+    if isinstance(domain, str):
+        row.append(f"    <td>{domain}</td>")
+    else:
+        row.append(f"    <td>{'<br>'.join(domain)}</td>")
+        domain = domain[0]
+
+    # Subcategories
+    scs = []
+    for extr in extractors:
+        if sctext := subcategory_text(
+                extr.basecategory, category, extr.subcategory):
+            example = extr.example
+            if extr.basecategory:
+                example = domain + example[example.find("/", 8)+1:]
+            scs.append(f'<span title="{example}">{sctext}</span>')
+    sep = " |\n        "
+    row.append(f"    <td>{sep.join(scs)}</td>")
+
+    # Authentication
+    row.append(f"    <td>{AUTH_MAP.get(category, '')}</td>")
+
+    row.append("</tr>")
+    return row
+
+
+# define table columns
+COLUMNS = ("Site", "URL", "Capabilities", "Authentication")
 
 
 def main(path=None):

@@ -744,6 +744,34 @@ class TestOther(unittest.TestCase):
         self.assertEqual(f("3f"), 123)
         self.assertEqual(f("kf12oi"), 1234567890)
 
+    def test_b64encode(self, f=util.b64encode):
+        self.assertEqual(f(b""), "")
+        self.assertEqual(f(b"foo"), "Zm9v")
+        self.assertEqual(f(b"bar"), "YmFy")
+        self.assertEqual(f(b"foobar"), "Zm9vYmFy")
+        self.assertEqual(f(b"Hello World"), "SGVsbG8gV29ybGQ")
+
+    def test_b64rencode(self, f=util.b64rencode):
+        self.assertEqual(f(b""), b"")
+        self.assertEqual(f(b"foo"), b"Zm9v")
+        self.assertEqual(f(b"bar"), b"YmFy")
+        self.assertEqual(f(b"foobar"), b"Zm9vYmFy")
+        self.assertEqual(f(b"Hello World"), b"SGVsbG8gV29ybGQ=")
+
+    def test_b64decode(self, f=util.b64decode):
+        self.assertEqual(f(""), "")
+        self.assertEqual(f("Zm9v"), "foo")
+        self.assertEqual(f("YmFy"), "bar")
+        self.assertEqual(f("Zm9vYmFy"), "foobar")
+        self.assertEqual(f("SGVsbG8gV29ybGQ="), "Hello World")
+        self.assertEqual(f("SGVsbG8gV29ybG=="), "Hello Worl")
+
+    def test_b64rdecode(self, f=util.b64rdecode):
+        self.assertEqual(f(""), b"")
+        self.assertEqual(f("Zm9v"), b"foo")
+        self.assertEqual(f("YmFy"), b"bar")
+        self.assertEqual(f("Zm9vYmFy"), b"foobar")
+
     def test_advance(self):
         items = range(5)
 
@@ -1039,12 +1067,22 @@ value = 123
             token = util.generate_token()
             tokens.add(token)
             self.assertEqual(len(token), 16 * 2)
-            self.assertRegex(token, r"^[0-9a-f]+$")
+            self.assertRegex(token, r"^[0-9a-f]{32}$")
         self.assertGreaterEqual(len(tokens), 99)
 
         token = util.generate_token(80)
         self.assertEqual(len(token), 80 * 2)
-        self.assertRegex(token, r"^[0-9a-f]+$")
+        self.assertRegex(token, r"^[0-9a-f]{160}$")
+
+    def test_generate_uuid(self):
+        pat = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        uuids = set()
+        for _ in range(100):
+            uuid = util.generate_uuid()
+            uuids.add(uuid)
+            self.assertEqual(len(uuid), 36)
+            self.assertRegex(uuid, pat)
+        self.assertGreaterEqual(len(uuids), 99)
 
     def test_format_bytes_decimal(self):
         f = util.format_bytes_decimal

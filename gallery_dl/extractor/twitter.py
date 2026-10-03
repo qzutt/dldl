@@ -34,6 +34,7 @@ class TwitterExtractor(Extractor):
         self.user = match[1]
 
     def _init(self):
+        self.showmore = self.config("showmore", True)
         self.showreplies = self.config("showreplies", True)
         self.unavailable = self.config("unavailable", False)
         self.textonly = self.config("text-tweets", False)
@@ -42,6 +43,7 @@ class TwitterExtractor(Extractor):
         self.twitpic = self.config("twitpic", False)
         self.pinned = self.config("pinned", False)
         self.quoted = self.config("quoted", False)
+        self.quoted_expand = self.quoted and self.config("quoted-expand", True)
         self.ads = self.config("ads", False)
         self.cards = self.config("cards", False)
         self.cards_blacklist = self.config("cards-blacklist")
@@ -415,8 +417,23 @@ class TwitterExtractor(Extractor):
 
     def _extract_article_media(self, media, type):
         info = media["media_info"]
-        url = info["original_img_url"]
 
+        if "duration_millis" in info:
+            preview = info["preview_image"]
+            variant = max(info["variants"],
+                          key=lambda v: v.get("bit_rate", 0))
+            return {
+                "url"      : variant["url"],
+                "bitrate"  : variant.get("bit_rate"),
+                "duration" : info["duration_millis"] / 1000,
+                "width"    : preview["original_img_width"],
+                "height"   : preview["original_img_height"],
+                "media_id" : media["media_id"],
+                "media_key": media["media_key"],
+                "type"     : "article:video",
+            }
+
+        url = info["original_img_url"]
         if url[-4] == ".":
             base, _, fmt = url.rpartition(".")
             base = f"{base}?format={fmt}&name="
@@ -495,6 +512,8 @@ class TwitterExtractor(Extractor):
                 tget("retweeted_status_id_str")),
             "quote_id"      : text.parse_int(
                 tget("quoted_by_id_str")),
+            "quoted_id"     : text.parse_int(
+                tget("quoted_status_id_str")),
             "reply_id"      : text.parse_int(
                 tget("in_reply_to_status_id_str")),
             "conversation_id": text.parse_int(
@@ -1065,8 +1084,8 @@ class TwitterLikesExtractor(TwitterExtractor):
 class TwitterBookmarkExtractor(TwitterExtractor):
     """Extractor for bookmarked tweets"""
     subcategory = "bookmark"
-    pattern = BASE_PATTERN + r"/i/bookmarks()"
-    example = "https://x.com/i/bookmarks"
+    pattern = BASE_PATTERN + r"/i/(?:history|bookmarks)()"
+    example = "https://x.com/i/history"
 
     def tweets(self):
         return self.api.user_bookmarks()
@@ -2178,8 +2197,9 @@ class TwitterAPI():
                         continue
 
                 if user := extr._user_obj:
-                    user = user["legacy"]
-                    if user.get("blocked_by"):
+                    core = user.get("core") or user["legacy"]
+                    if (user.get("relationship_perspectives") or
+                            user["legacy"]).get("blocked_by"):
                         if self.headers["x-twitter-auth-type"] and \
                                 extr.config("logout"):
                             extr.cookies_file = None
@@ -2188,10 +2208,11 @@ class TwitterAPI():
                             extr.log.info("Retrying API request as guest")
                             continue
                         raise self.exc.AuthorizationError(
-                            user["screen_name"] + " blocked your account")
-                    elif user.get("protected"):
+                            core["screen_name"] + " blocked your account")
+                    if (user.get("privacy") or
+                            user["legacy"]).get("protected"):
                         raise self.exc.AuthorizationError(
-                            user["screen_name"] + "'s Tweets are protected")
+                            core["screen_name"] + "'s Tweets are protected")
 
                 raise self.exc.AbortExtraction(
                     "Unable to retrieve Tweets from this timeline")
@@ -2236,6 +2257,13 @@ class TwitterAPI():
                     if not cursor.get("stopOnEmptyResponse", True):
                         # keep going even if there are no tweets
                         tweet = True
+                    cursor = cursor.get("value")
+                elif esw("cursor-showmorethreads-") and extr.showmore:
+                    cursor = entry["content"]
+                    if "displayTreatment" in cursor:
+                        item = cursor["displayTreatment"].get("actionText")
+                        extr.log.debug("Expanding '%s' stub",
+                                       item or "Show More")
                     cursor = cursor.get("value")
 
             if pinned_tweet is not None:
@@ -2353,7 +2381,20 @@ class TwitterAPI():
 
                 if "quoted_status_result" in tweet:
                     try:
-                        quoted = tweet["quoted_status_result"]["result"]
+                        if quoted := tweet["quoted_status_result"]:
+                            quoted = quoted["result"]
+                        elif extr.quoted_expand:
+                            quoted_id = legacy["quoted_status_id_str"]
+                            extr.log.debug("Retrieving data for quote %s",
+                                           quoted_id)
+                            for quoted in self.tweet_detail(quoted_id):
+                                if quoted["rest_id"] == quoted_id:
+                                    break
+                            else:
+                                quoted = {}
+                        if "tweet" in quoted:
+                            #  limitedActionResults
+                            quoted = quoted["tweet"]
                         quoted["legacy"]["quoted_by"] = (
                             tweet["core"]["user_results"]["result"]
                             ["core"]["screen_name"])

@@ -217,15 +217,46 @@ Description
 extractor.*.follow
 ------------------
 Type
-    `Format String`_
+    * `Format String`_
+    * `list` of `Format Strings`_
 Default
     ``null``
 Example
     * ``"{content}"``
     * ``"\fE body or html or text"``
+    * ``["{body}", "{html}", "{text}"]``
 Description
     Follow URLs in the given `Format String`_'s result and
     process them with child extractors.
+
+
+extractor.*.async
+-----------------
+Type
+    * ``bool``
+    * ``integer``
+Default
+    ``true``
+        ``imgbox``    |
+        ``khinsider`` |
+        ``[Nijie]``
+    ``false``
+        otherwise
+Description
+    Run data extraction in an asynchronous background thread.
+
+    Use an ``integer`` value to control the ``maxsize`` argument of the underlying
+    `message queue <https://docs.python.org/3/library/queue.html#queue.Queue>`__.
+
+
+extractor.*.children
+--------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Allow spawning child extractors.
 
 
 extractor.*.parent
@@ -405,6 +436,22 @@ Special Values
         ``". "``
 
 
+extractor.*.path-sub
+--------------------
+Type
+    ``object`` (`name` → `replacement`)
+Example
+    .. code:: json
+
+        {
+            "."  : "[dot]",
+            ".." : "[dotdot]",
+            "foo": "bar"
+        }
+Description
+    Substitute generated path segment names with the given alternative.
+
+
 extractor.*.path-convert
 ------------------------
 Type
@@ -516,7 +563,10 @@ extractor.*.sleep
 Type
     |Duration|_
 Default
+    ``5.0``
+        ``animepictures``
     ``0``
+        otherwise
 Description
     Number of seconds to sleep before each download.
 
@@ -596,6 +646,7 @@ Default
     ``"0.5-1.5"``
         ``ao3``             |
         ``arcalive``        |
+        ``artfight``        |
         ``booth``           |
         ``civitai``         |
         ``[Danbooru]``      |
@@ -603,6 +654,7 @@ Default
         ``[foolfuuka]:search`` |
         ``hdoujin``         |
         ``itaku``           |
+        ``[manganelo]``     |
         ``newgrounds``      |
         ``[nitter]``        |
         ``[philomena]``     |
@@ -613,7 +665,9 @@ Default
         ``schalenetwork``   |
         ``scrolller``       |
         ``sizebooru``       |
+        ``sofurry``         |
         ``soundgasm``       |
+        ``steamcommunity``  |
         ``thehentaiworld``  |
         ``urlgalleries``    |
         ``vk``              |
@@ -622,7 +676,9 @@ Default
         ``xfolio``          |
         ``zerochan``
     ``"1.0"``
+        ``animepictures``   |
         ``furaffinity``     |
+        ``pawchive``        |
         ``rule34``
     ``"1.0-2.0"``
         ``flickr``          |
@@ -638,8 +694,7 @@ Default
     ``"3.0-6.0"``
         ``bilibili``        |
         ``exhentai``        |
-        ``[reactor]``       |
-        ``readcomiconline``
+        ``[reactor]``
     ``"6.0-6.1"``
         ``twibooru``
     ``"6.0-12.0"``
@@ -689,6 +744,7 @@ Description
     * ``newgrounds``
     * ``nijie`` (`R <pw-required_>`__)
     * ``nudostarforum``
+    * ``pawchive``
     * ``pillowfort``
     * ``poipiku``
     * ``rule34world``
@@ -917,6 +973,7 @@ Default
         * ``[Danbooru]``
         * ``mangadex``
         * ``[nitter]``
+        * ``pawchive``
         * ``weasyl``
         * ``[wikimedia]``
         * ``zerochan``
@@ -970,7 +1027,8 @@ Default
         ``twitter``    |
         ``vsco``
     ``"chrome"``
-        ``comicartfans``
+        ``comicartfans`` |
+        ``instagram``
     ``null``
         otherwise
 Example
@@ -990,9 +1048,11 @@ Description
     Supported browsers:
 
     * ``firefox``
+    * ``firefox/153``
     * ``firefox/140``
     * ``firefox/128``
     * ``chrome``
+    * ``chrome/150``
     * ``chrome/138``
     * ``chrome/111``
 
@@ -1017,6 +1077,7 @@ Default
         ``4archive``      |
         ``4chanarchives`` |
         ``archivedmoe``   |
+        ``arena``         |
         ``nsfwalbum``     |
         ``pholder``       |
         ``tumblrgallery``
@@ -1109,6 +1170,7 @@ Type
     ``bool``
 Default
     ``false``
+        ``artfight``   |
         ``artstation`` |
         ``behance``
     ``true``
@@ -1445,6 +1507,16 @@ Description
 
     See `<https://www.sqlite.org/pragma.html#toc>`__
     for available ``PRAGMA`` statements and further details.
+
+
+extractor.*.archive-reuse
+-------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Reuse existing archive database connections.
 
 
 extractor.*.archive-table
@@ -1882,6 +1954,24 @@ Description
         Always download the ``.mp4`` version.
 
 
+extractor.artfight.include
+--------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    * ``["characters", "attacks", "defenses"]``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``characters``
+    * ``attacks``
+    * ``defenses``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
 extractor.artstation.external
 -----------------------------
 Type
@@ -2101,14 +2191,14 @@ Description
 
     ``"listRecords"``
         | Use the results from
-          `com.atproto.repo.listRecords <https://docs.bsky.app/docs/api/com-atproto-repo-list-records>`__
+          `com.atproto.repo.listRecords <https://endpoints.bsky.app/#bluesky-app/tag/comatprotorepo/GET/xrpc/com.atproto.repo.listRecords>`__
         | Requires no login and alows accessing likes of all users,
           but uses one request to
-          `getPostThread <https://docs.bsky.app/docs/api/app-bsky-feed-get-post-thread>`__
+          `getPostThread <https://endpoints.bsky.app/#bluesky-app/tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostThread>`__
           per post,
     ``"getActorLikes"``
         | Use the results from
-          `app.bsky.feed.getActorLikes <https://docs.bsky.app/docs/api/app-bsky-feed-get-actor-likes>`__
+          `app.bsky.feed.getActorLikes <https://endpoints.bsky.app/#bluesky-app/tag/appbskyfeed/GET/xrpc/app.bsky.feed.getActorLikes>`__
         | Requires login and only allows accessing your own likes.
 
 
@@ -2130,7 +2220,7 @@ Description
         ``hashtags``, ``mentions``, ``uris``
     ``user``
         | Detailed ``user`` metadata for the user referenced in the input URL.
-        | (`app.bsky.actor.getProfile <https://docs.bsky.app/docs/api/app-bsky-actor-get-profile>`__)
+        | (`app.bsky.actor.getProfile <https://endpoints.bsky.app/#bluesky-app/tag/appbskyactor/GET/xrpc/app.bsky.actor.getProfile>`__)
 
 
 extractor.bluesky.post.depth
@@ -2144,7 +2234,7 @@ Default
 Description
     Sets the maximum depth of returned reply posts.
 
-    (See the ``depth`` parameter of `app.bsky.feed.getPostThread <https://docs.bsky.app/docs/api/app-bsky-feed-get-post-thread>`__)
+    (See the ``depth`` parameter of `app.bsky.feed.getPostThread <https://endpoints.bsky.app/#bluesky-app/tag/appbskyfeed/GET/xrpc/app.bsky.feed.getPostThread>`__)
 
 
 extractor.bluesky.quoted
@@ -2504,6 +2594,16 @@ Description
     `quality <extractor.civitai.quality_>`__ ones.
 
 
+extractor.civitai.quality-fallback
+----------------------------------
+Type
+    ``string``
+Default
+    ``"transcode=true,original=true,quality=100"``
+Description
+    Video quality options to pass with video fallback URLs.
+
+
 extractor.civitai.search-models.token
 -------------------------------------
 extractor.civitai.search-images.token
@@ -2528,6 +2628,16 @@ Available Types
     * ``file``
     * ``attachments``
     * ``inline``
+
+
+extractor.clonr.zip
+-------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Download folder content as a single ZIP archive instead of individual files.
 
 
 extractor.cosmos.format
@@ -3028,6 +3138,31 @@ Description
     Also extract subfolder content.
 
 
+extractor.directlink.transform
+------------------------------
+Type
+    * ``object`` (`pattern` → `replacement`)
+    * ``list`` of [`pattern`, `replacement`] pairs
+Example
+    .. code:: json
+
+        {
+            "/foo" : "/bar/baz",
+            "([?&])dl=0\\b": "\\1dl=1"
+        }
+
+    .. code:: json
+
+        [
+            ["/foo" , "/bar/baz"],
+            ["([?&])dl=0\\b": "\\1dl=1"]
+        ]
+Description
+    Transform URLs by substituting all matching `patterns`
+    with their respective `replacements`
+    using `re.sub() <https://docs.python.org/3/library/re.html#re.sub>`_.
+
+
 extractor.discord.embeds
 ------------------------
 Type
@@ -3441,6 +3576,16 @@ Description
     to access locked content.
 
 
+extractor.fantia.text
+---------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download content of text-only posts.
+
+
 extractor.filester.domain
 -------------------------
 Type
@@ -3639,6 +3784,21 @@ Description
     in ``video`` works
 
 
+extractor.furaffinity.comments
+------------------------------
+Type
+    ``string``
+Default
+    ``"text"``
+Description
+    Controls the format of ``text`` entries in ``comments`` metadata fields.
+
+    ``"text"``
+        Plain text with HTML tags removed
+    ``"html"``
+        Raw HTML content
+
+
 extractor.furaffinity.descriptions
 ----------------------------------
 Type
@@ -3681,6 +3841,7 @@ Supported Values
     * ``gallery``
     * ``scraps``
     * ``favorite``
+    * ``journals``
 Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
@@ -3775,6 +3936,14 @@ Default
     ``true``
 Description
     Recursively download files from subfolders.
+
+
+extractor.gofile.salt
+---------------------
+Type
+    ``string``
+Description
+    Alternate `salt` value used during website token generation.
 
 
 extractor.hdoujin.cbz
@@ -3962,21 +4131,6 @@ Description
     for details)
 
 
-extractor.instagram.api
------------------------
-Type
-    ``string``
-Default
-    ``"rest"``
-Description
-    Selects which API endpoints to use.
-
-    ``"rest"``
-        REST API - higher-resolution media
-    ``"graphql"``
-        GraphQL API - lower-resolution media
-
-
 extractor.instagram.audio
 -------------------------
 Type
@@ -3994,6 +4148,18 @@ Description
         Download non-DASH formats
     ``false``
         Do not download audio files
+
+
+extractor.instagram.covers
+--------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Download ``highlight`` cover images.
+Note
+    This option only affects ``highlights``.
 
 
 extractor.instagram.cursor
@@ -4149,11 +4315,16 @@ Type
     * ``string``
 Default
     ``"disk"``
+Example
+    ``"disk:86400"``
 Description
     Selects how to cache user profile data.
 
     ``true`` | ``"disk"``
         Cache user data on disk
+    ``"disk:EXP"``
+        Cache user data on disk.
+        Refresh cache entry after ``EXP`` seconds.
     ``false`` | ``"memory"``
         Cache user data in memory
 
@@ -4309,6 +4480,16 @@ Default
     ``true``
 Description
     Download video files.
+
+
+extractor.iwara.embeds
+----------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Downlload embedded external videos using |ytdl|.
 
 
 extractor.iwara.format
@@ -4476,20 +4657,17 @@ Description
     Extract a user's announcements as ``announcements`` metadata.
 
 
-extractor.kemono.endpoint
--------------------------
+extractor.kemono.expand
+-----------------------
 Type
-    ``string``
+    ``bool``
 Default
-    ``"posts"``
+    ``false``
 Description
-    API endpoint to use for retrieving creator posts.
+    Provide complete post metadata
+    by fetching extra data with an additional API request for each post.
 
-    ``"posts"`` | ``"legacy"``
-        Provides only limited metadata.
-    ``"posts+"`` | ``"legacy+"``
-        Provides full metadata,
-        but requires an additional API request for each post.
+    Includes ``captions``, ``content``, ``embed``, ``poll``, ``tags``,
 
 
 extractor.kemono.favorites
@@ -4501,7 +4679,7 @@ Default
 Description
     Determines the type of favorites to be downloaded.
 
-    Available types are ``artist``, and ``post``.
+    Available types are ``artist`` and ``post``.
 
 
 extractor.kemono.files
@@ -4928,6 +5106,24 @@ Note
     Not supported by all ``moebooru`` instances.
 
 
+extractor.myfigurecollection.include
+------------------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``"user-pictures"``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``user-collections``
+    * ``user-pictures``
+    * ``user-albums``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
 extractor.naver-blog.videos
 ---------------------------
 Type
@@ -5120,6 +5316,247 @@ Note
     of the port specified here. You'll have to manually adjust the
     port number in your browser's address bar when using a different
     port than the default.
+
+
+extractor.onlyhaven.domain
+--------------------------
+Type
+    ``string``
+Default
+    ``null``
+Description
+    Specifies the domain used by ``onlyhaven`` extractors.
+
+    Setting this option to ``"auto"``
+    uses the same domain as the given input URL.
+
+
+extractor.onlyhaven.expand
+--------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Provide complete ``creator`` post metadata
+    by fetching extra data with an additional API request for each post.
+
+    Includes ``originalFilename``, ``comments``, ``links``, ``tags``,
+
+
+extractor.onlyhaven.metadata
+----------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Extract ``username`` and ``user_profile`` metadata.
+
+
+extractor.pawchive.archives
+---------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Extract additional metadata for ``archives`` files, including
+    ``file``, ``file_list``, and ``password``.
+Note
+    This requires 1 additional HTTP request per ``archives`` file.
+
+
+extractor.pawchive.archives-format
+----------------------------------
+Type
+    ``string``
+Default
+    ``"list"``
+Description
+    Determines the format/type of the
+    `archives <extractor.pawchive.archives_>`__
+    metadata field.
+
+    ``"list"`` | ``"array"``
+        Plain ``list`` with archive files as elements
+    ``"dict"`` | ``"object"``
+        A ``dict`` with each archive file's ``hash`` as key.
+
+
+extractor.pawchive.comments
+---------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Extract ``comments`` metadata.
+Note
+    This requires 1 additional HTTP request per post.
+
+
+extractor.pawchive.deferred
+---------------------------
+Type
+    * ``bool``
+    * ``string``
+Default
+    ``true``
+Description
+    | Extract and download ``deferred`` files.
+    | (i.e. files marked with "Exceeded file size limit, available temporarily")
+
+    Set this to ``"only"`` to download only ``deferred`` files
+    from posts containing at least one ``deferred`` file.
+
+
+extractor.pawchive.domain
+-------------------------
+Type
+    ``string``
+Default
+    ``null``
+Description
+    Specifies the domain used by ``pawchive`` extractors.
+
+    Setting this option to ``"auto"``
+    uses the same domain as the given input URL.
+
+
+extractor.pawchive.duplicates
+-----------------------------
+Type
+    * ``bool``
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``false``
+Example
+    * ``"attachment,inline"``
+    * ``["file", "attachment"]``
+Description
+    Controls how to handle duplicate files in a post.
+
+    ``true``
+        Download duplicates
+    ``false``
+        Ignore duplicates
+    any ``list`` or ``string``
+        | Download a duplicate file if its ``type`` is in the given list
+        | Ignore it otherwise
+
+
+extractor.pawchive.expand
+-------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Provide complete post metadata
+    by fetching extra data with an additional API request for each post.
+
+
+extractor.pawchive.favorites
+----------------------------
+Type
+    ``string``
+Default
+    ``"artist"``
+Description
+    Determines the type of favorites to be downloaded.
+
+    Available types are ``artist`` and ``post``.
+
+
+extractor.pawchive.files
+------------------------
+Type
+    ``list`` of ``strings``
+Default
+    ``["file", "attachments", "inline"]``
+Description
+    Determines the type and order of files to be downloaded.
+Available Types
+    * ``file``
+    * ``attachments``
+    * ``inline``
+
+
+extractor.pawchive.max-posts
+----------------------------
+Type
+    ``integer``
+Default
+    ``null``
+Description
+    Limit the number of posts to download.
+
+
+extractor.pawchive.metadata
+---------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Extract ``username`` and ``user_profile`` metadata.
+
+
+extractor.pawchive.original
+---------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download original files.
+
+    Download thumbnails/previews if available when this option is disabled.
+
+
+extractor.pawchive.previews
+---------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    | Download thumbnails/previews for files marked as ``preview_only`` and
+    | provide preview fallbacks for original files.
+
+
+extractor.pawchive.revisions
+----------------------------
+Type
+    * ``bool``
+    * ``string``
+Default
+    ``false``
+Description
+    Extract post revisions.
+
+    Set this to ``"unique"`` to filter out duplicate revisions.
+Note
+    This requires 1 additional HTTP request per post.
+
+
+extractor.pawchive.order-revisions
+----------------------------------
+Type
+    ``string``
+Default
+    ``"desc"``
+Description
+    Controls the order in which
+    `revisions <extractor.pawchive.revisions_>`__
+    are returned.
+
+    ``"asc"`` | ``"reverse"``
+        Ascending order (oldest first)
+    ``"desc"``
+        Descending order (newest first)
 
 
 extractor.paheal.metadata
@@ -5690,6 +6127,25 @@ Description
     Process replurked posts in addition to original posts.
 
 
+extractor.pornhub.include
+-------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    * ``["photos"]``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``avatar``
+    * ``background``
+    * ``photos``
+    * ``gifs``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
 extractor.[postmill].save-link-post-body
 ----------------------------------------
 Type
@@ -5711,34 +6167,6 @@ Description
 
     Use ``true`` to download animated images as gifs and ``false``
     to download as mp4 videos.
-
-
-extractor.readcomiconline.captcha
----------------------------------
-Type
-    ``string``
-Default
-    ``"stop"``
-Description
-    Controls how to handle redirects to CAPTCHA pages.
-
-    ``"stop``
-        Stop the current extractor run.
-    ``"wait``
-        Ask the user to solve the CAPTCHA and wait.
-
-
-extractor.readcomiconline.quality
----------------------------------
-Type
-    ``string``
-Default
-    ``"auto"``
-Description
-    Sets the ``quality`` query parameter of issue pages. (``"lq"`` or ``"hq"``)
-
-    ``"auto"`` uses the quality parameter of the input URL
-    or ``"hq"`` if not present.
 
 
 extractor.reddit.api
@@ -6268,6 +6696,52 @@ Description
     Download video files.
 
 
+extractor.sofurry.include
+-------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``"gallery"``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``gallery``
+    * ``favorite``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
+extractor.sofurry.original
+--------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download original files.
+
+    Submissions containing more than one file
+    will be downloaded as ``.zip`` archive.
+
+    Disabling this option will download files
+    via their `display` URL in ``.webp`` format.
+
+
+extractor.steamcommunity.metadata
+---------------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Extract additional metadata.
+Note
+    This requires 1 additional HTTP request per item
+    and is likely to result in ``429 Too Many Requests`` errors.
+
+
 extractor.steamgriddb.animated
 ------------------------------
 Type
@@ -6596,11 +7070,19 @@ Note
 extractor.tiktok.videos
 -----------------------
 Type
-    ``bool``
+    * ``bool``
+    * ``string``
 Default
     ``true``
 Description
-    Download videos using |ytdl|.
+    Controls video download behavior.
+
+    ``true``
+        Download videos
+    ``"ytdl"``
+        Download videos using |ytdl|
+    ``false``
+        Ignore videos
 
 
 extractor.tiktok.tiktok-range
@@ -6715,11 +7197,21 @@ Description
 extractor.tumblr.inline
 -----------------------
 Type
-    ``bool``
+    * ``bool``
+    * ``string``
 Default
     ``true``
 Description
-    Search posts for inline images and videos.
+    ``true``
+        Search posts for inline images and videos
+    ``false``
+        Don't extract inline files
+    ``"original"``
+        Extract inline media files.
+        For reblogged posts, extract them only from the original post text.
+    ``"reblog"``
+        Extract inline media files.
+        For reblogged posts, extract them only from the reblog text.
 
 
 extractor.tumblr.offset
@@ -7195,6 +7687,17 @@ Description
     a quoted (original) Tweet when it sees the Tweet which quotes it.
 
 
+extractor.twitter.quoted-expand
+-------------------------------
+Type
+    ``bool``
+Default
+    `extractor.twitter.quoted`_
+Description
+    When encountering a quoted Tweet with empty/missing data,
+    fetch its complete body via an additional API request.
+
+
 extractor.twitter.ratelimit
 ---------------------------
 Type
@@ -7336,6 +7839,16 @@ Default
 Description
     Number of empty search result batches
     to accept before stopping.
+
+
+extractor.twitter.showmore
+--------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Expand ``Show more`` / ``Show probable spam`` stubs.
 
 
 extractor.twitter.showreplies
@@ -7504,6 +8017,19 @@ Description
         Ascending order (oldest first)
     ``"desc"`` | ``"reverse"``
         Descending order (newest first)
+
+
+extractor.vk.domain
+-------------------
+Type
+    ``string``
+Default
+    ``"auto"``
+Description
+    Specifies the domain used by ``cyberdrop`` regardless of input URL.
+
+    Setting this option to ``"auto"``
+    uses the same domain as a given input URL.
 
 
 extractor.vk.offset
@@ -7734,11 +8260,19 @@ Description
 extractor.weibo.livephoto
 -------------------------
 Type
-    ``bool``
+    * ``bool``
+    * ``string``
 Default
     ``true``
 Description
     Download ``livephoto`` files.
+
+    ``true``
+        Download image & video files
+    ``false``
+        Download images only
+    ``"video"``
+        Download videos only
 
 
 extractor.weibo.movies
@@ -7848,6 +8382,21 @@ Description
     For ``Category:`` pages, recursively descent into subcategories.
 
 
+extractor.xasiat.format
+-----------------------
+Type
+    ``string``
+Default
+    ``"best"``
+Description
+    Selects video download format.
+
+    ``"HD"`` | ``"hd"`` | ``"best"``
+        "Best Quality" format
+    ``"SD"`` | ``"sd"`` | ``"480p"``
+        "SD" format
+
+
 extractor.[xenforo].attachments
 -------------------------------
 Type
@@ -7952,7 +8501,7 @@ Description
 extractor.ytdl.deprecations
 ---------------------------
 Type
-    ´´bool´´
+    ``bool``
 Default
     ``false``
 Description
@@ -8061,6 +8610,17 @@ Description
     `yt-dlp's docstrings <https://github.com/yt-dlp/yt-dlp/blob/2024.05.27/yt_dlp/YoutubeDL.py#L200>`__
     /
     `youtube-dl's docstrings <https://github.com/ytdl-org/youtube-dl/blob/0153b387e57e0bb8e580f1869f85596d2767fb0d/youtube_dl/YoutubeDL.py#L157>`__
+
+
+extractor.ytdl.websites
+-----------------------
+Type
+    ``list`` of ``strings``
+Example
+    ``["youtube", "bitchute", "nebula"]``
+Description
+    When `enabled <extractor.ytdl.enabled_>`__,
+    only allow usage without `ytdl:` URL prefix for the specified websites.
 
 
 extractor.zerochan.extensions
@@ -8507,7 +9067,7 @@ Description
 downloader.ytdl.deprecations
 ----------------------------
 Type
-    ´´bool´´
+    ``bool``
 Default
     ``false``
 Description
@@ -9076,6 +9636,7 @@ Description
     * `archive-format <extractor.*.archive-format_>`__
     * `archive-prefix <extractor.*.archive-prefix_>`__
     * `archive-pragma <extractor.*.archive-pragma_>`__
+    * `archive-reuse  <extractor.*.archive-reuse_>`__
     * `archive-table  <extractor.*.archive-table_>`__
 
 
@@ -9676,6 +10237,7 @@ Description
     * `archive-format <extractor.*.archive-format_>`__
     * `archive-prefix <extractor.*.archive-prefix_>`__
     * `archive-pragma <extractor.*.archive-pragma_>`__
+    * `archive-reuse  <extractor.*.archive-reuse_>`__
     * `archive-table  <extractor.*.archive-table_>`__
 
 
@@ -9706,11 +10268,26 @@ Type
     * ``string``
     * ``list`` of ``strings``
 Default
+    ``"post-after"``
+        ``"target": "directory"``
     ``"file"``
+        otherwise
 Description
     The event(s) for which `mtime.key`_ or `mtime.value`_ get evaluated.
 
     See `metadata.event`_ for a list of available events.
+
+
+mtime.target
+------------
+Type
+    ``string``
+Default
+    ``"file"``
+Description
+    The target to which `mtime.key`_ or `mtime.value`_ is applied to.
+
+    Supported values are ``"file"`` and ``"directory"``.
 
 
 mtime.key
@@ -9762,6 +10339,7 @@ Description
     * `archive-format <extractor.*.archive-format_>`__
     * `archive-prefix <extractor.*.archive-prefix_>`__
     * `archive-pragma <extractor.*.archive-pragma_>`__
+    * `archive-reuse  <extractor.*.archive-reuse_>`__
     * `archive-table  <extractor.*.archive-table_>`__
 
 
@@ -9773,7 +10351,8 @@ Type
 Default
     ``"file"``
 Description
-    The event(s) for which `python.function`_ gets called.
+    The event(s) for which `python.function`_ is called
+    or `python.expression`_ is evaluated.
 
     See `metadata.event`_ for a list of available events.
 
@@ -9807,6 +10386,34 @@ Description
       ``<function name>`` is the name of the function in that module.
 
     It gets called with the current metadata dict as argument.
+
+
+python.args
+-----------
+Type
+    ``list`` of `Format Strings`_
+Example
+    ``["{username!c}", "\fE width*height", "\fF {site//(1024*1024)}MB"]``
+Description
+    List of additional positional arguments
+    that get passed to `python.function`_.
+
+
+python.kwargs
+-------------
+Type
+    ``object`` (`name` → `Format String`_)
+Example
+    .. code:: json
+
+        {
+            "user"  : "{username!c}",
+            "pixels": "\fE width*height",
+            "size"  : "\fF {size//(1024*1024)}MB"]`
+        }
+Description
+    Mapping of additional keyword arguments
+    that get passed to `python.function`_.
 
 
 python.mode
@@ -10189,20 +10796,50 @@ Description
 extractor.module-sources
 ------------------------
 Type
-    ``list`` of |Path|_ instances
+    * ``list`` of |Path|_ instances
+    * ``list`` of ``object``
 Example
-    ``["~/.config/gallery-dl/modules", null]``
-Description
-    List of directories to load external extractor modules from.
+    .. code:: json
 
-    Any file in a specified directory with a ``.py`` filename extension
-    gets `imported <https://docs.python.org/3/reference/import.html>`__
-    and searched for potential extractors,
-    i.e. classes with a ``pattern`` attribute.
-Note
-    ``null`` references internal extractors defined in
-    `extractor/__init__.py <https://codeberg.org/mikf/gallery-dl/src/tag/v1.32.0/gallery_dl/extractor/__init__.py#L12>`__
-    or by `extractor.modules`_.
+        ["~/.config/gallery-dl/modules", null]
+
+    .. code:: json
+
+        [
+            {
+                "from": "~/.config/gallery-dl/modules",
+                "import": ["custom_module1", "custom_module2"]
+            },
+            null
+        ]
+
+Description
+    List of sources to load (external) extractor modules from.
+
+    The following elements are supported:
+
+    |Path|_
+        | A path to a directory containing custom extractor modules.
+        | All files in this directory with a ``.py`` filename extension
+          will be `imported <https://docs.python.org/3/reference/import.html>`__
+          and searched for extractors, i.e. classes with a ``pattern`` attribute.
+    ``object``
+        An object describing module
+        `imports <https://docs.python.org/3/reference/import.html>`__
+        in a specific directory.
+
+        The following keys are required:
+
+        ``from``
+            | A |Path|_ to the directory the modules are located in.
+            | This directory will be available on the module search path (``sys.path``) during import.
+        ``ìmport``
+            | A ``list`` of ``strings`` of filenames to import.
+            | The names must be given without ``.py`` extension.
+    ``null``
+        Internal extractors defined in
+        `extractor/__init__.py <https://codeberg.org/mikf/gallery-dl/src/tag/v1.32.0/gallery_dl/extractor/__init__.py#L12>`__
+        or by `extractor.modules`_.
 
 
 extractor.category-map
@@ -10242,7 +10879,8 @@ Special Values
 extractor.config-map
 --------------------
 Type
-    ``object`` (`category` → `category`)
+    * ``object`` (`src-category` → `dest-category`)
+    * ``list`` of [`src-category`, `dest-category`] pairs
 Default
     .. code:: json
 
@@ -10347,6 +10985,44 @@ Description
     to disable creating a file for this cache.
 
 
+environment
+-----------
+Type
+    * ``object`` (`name` → `value`)
+    * ``list`` of [`name`, `value`] pairs
+Example
+    .. code:: json
+
+        {
+            "_config" : "~/.config/gallery-dl",
+            "_cookies": "$_config/cookies"
+        }
+
+    .. code:: json
+
+        [
+            ["_config" , "~/.config/gallery-dl"],
+            ["_cookies", "$_config/cookies"]
+        ]
+Description
+    Additional environment variable values
+    that get set during program initialization.
+Note
+    These can then be used as replacements in |Path|_ values.
+
+
+environment-expand
+------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Expand environment variables and tildes `~` in |environment|_ values.
+
+.. |environment| replace:: ``environment``
+
+
 filters-environment
 -------------------
 Type
@@ -10406,6 +11082,24 @@ Example
     ``["~/urls.txt", "$HOME/input"]``
 Description
     Additional input files.
+
+
+follow-symlinks
+---------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    When updating the contents of
+
+    * ``--cookies``
+    * ``--input-file-comment``
+    * ``--input-file-delete``
+
+    files, follow symlinks and update their targets.
+
+    Otherwise, symlinks are replaced with regular files.
 
 
 signals-ignore

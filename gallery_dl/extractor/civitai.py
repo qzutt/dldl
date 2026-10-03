@@ -6,7 +6,7 @@
 # it under the terms of the GNU General Public License version 2 as
 # published by the Free Software Foundation.
 
-"""Extractors for https://www.civitai.red/ and https://www.civitai.com/"""
+"""Extractors for https://civitai.com/ and https://civitai.red/"""
 
 from .common import Extractor, Message, Dispatch
 from .. import text, util
@@ -54,6 +54,8 @@ class CivitaiExtractor(Extractor):
             self._video_quality = self._image_quality
         else:
             self._video_quality = "original"
+        self._video_quality_fb = self.config(
+            "quality-fallback", "transcode=true,original=true,quality=100")
         self._video_ext = "webm"
 
         if metadata := self.config("metadata"):
@@ -130,6 +132,8 @@ class CivitaiExtractor(Extractor):
                     data["extension"] = (
                         self._video_ext if file.get("type") == "video" else
                         self._image_ext)
+                if "_fallback" in file:
+                    data["_fallback"] = file.pop("_fallback")
                 yield Message.Directory, "", data
                 yield Message.Url, url, data
             return
@@ -155,10 +159,6 @@ class CivitaiExtractor(Extractor):
             return "/".join(parts)
 
         image["uuid"] = url
-        if video:
-            return (f"https://image-b2.civitai.com/file/civitai-media-cache"
-                    f"/{url}/{quality}")
-
         name = image.get("name")
         if not name:
             if mime := image.get("mimeType"):
@@ -166,8 +166,13 @@ class CivitaiExtractor(Extractor):
             else:
                 ext = self._video_ext if video else self._image_ext
                 name = f"{image.get('id')}.{ext}"
-        return (f"https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA"
-                f"/{url}/{quality}/{name}")
+
+        base = f"https://image.civitai.com/xG1nkqKTMzGDvpLrqFT7WA/{url}/"
+        if not video:
+            return f"{base}{quality}/{name}"
+        image["_fallback"] = (f"{base}{self._video_quality_fb}/{name}",)
+        return (f"https://image-b2.civitai.com/file/civitai-media-cache"
+                f"/{url}/{quality}")
 
     def _image_results(self, images):
         for num, file in enumerate(images, 1):
@@ -180,9 +185,11 @@ class CivitaiExtractor(Extractor):
                 data["extension"] = (
                     self._video_ext if file.get("type") == "video" else
                     self._image_ext)
+            if "_fallback" in file:
+                data["_fallback"] = file.pop("_fallback")
             if "id" not in file and data["filename"].isdecimal():
                 file["id"] = text.parse_int(data["filename"])
-            if "date" not in file:
+            if "date" not in file and "createdAt" in file:
                 file["date"] = self.parse_datetime_iso(file["createdAt"])
             if self._meta_generation:
                 file["generation"] = self._extract_meta_generation(file)
@@ -393,7 +400,7 @@ class CivitaiCollectionExtractor(CivitaiExtractor):
     pattern = BASE_PATTERN + r"/collections/(\d+)"
     example = "https://civitai.red/collections/12345"
 
-    def images(self):
+    def items(self):
         cid = int(self.groups[0])
         self.kwdict["collection"] = col = self.api.collection(cid)
         self.kwdict["user_collection"] = col.pop("user", None)
@@ -405,7 +412,18 @@ class CivitaiCollectionExtractor(CivitaiExtractor):
             "browsingLevel" : self.api.nsfw,
             "include"       : ("cosmetics",),
         }
-        return self.api.images(params, defaults=False)
+
+        ctype = (col.get("type") or "").lower()
+        if ctype == "image":
+            self.images = lambda: self.api.images(params, defaults=False)
+        elif ctype == "post":
+            self.posts = lambda: self.api.posts(params, defaults=False)
+        elif ctype == "model":
+            self.models = lambda: self.api.models(params, defaults=False)
+        else:
+            self.log.warning("Unsupported collection type '%s'", ctype)
+
+        return CivitaiExtractor.items(self)
 
 
 class CivitaiPostExtractor(CivitaiExtractor):
@@ -694,7 +712,7 @@ class CivitaiTrpcAPI():
         self.root = extractor.root + "/api/trpc/"
         self.headers = {
             "content-type"    : "application/json",
-            "x-client-version": "5.0.1386",
+            "x-client-version": "5.0.2142",
             "x-client-date"   : "",
             "x-client"        : "web",
             "x-fingerprint"   : "undefined",
@@ -861,8 +879,27 @@ class CivitaiTrpcAPI():
 
         params = {"input": util.json_dumps(input)}
         headers["x-client-date"] = str(int(time.time() * 1000))
-        return self.extractor.request_json(
-            url, params=params, headers=headers)["result"]["data"]["json"]
+
+        data = self.extractor.request_json(
+            url, params=params, headers=headers)["result"]["data"]
+
+        return (self._unpack(util.json_loads(data))
+                if isinstance(data, str) else data["json"])
+
+    def _unpack(self, pack):
+        def resolve(item):
+            if isinstance(item, dict):
+                if all(isinstance(v, int) for v in item.values()):
+                    for key, value in item.items():
+                        item[key] = (resolve(pack[value])
+                                     if value >= 0 else None)
+            elif isinstance(item, list):
+                if all(isinstance(v, int) for v in item):
+                    for idx, value in enumerate(item):
+                        item[idx] = (resolve(pack[value])
+                                     if value >= 0 else None)
+            return item
+        return resolve(pack[0])
 
     def _pagination(self, endpoint, params, meta=None, user=False):
         if "cursor" not in params:
@@ -900,6 +937,8 @@ class CivitaiTrpcAPI():
             "techniques"    : int,
             "modelId"       : int,
             "modelVersionId": int,
+            "followed"      : _bool,
+            "newCreators"   : _bool,
             "remixesOnly"   : _bool,
             "nonRemixesOnly": _bool,
             "withMeta"      : _bool,
