@@ -63,20 +63,36 @@ class FapelloModelExtractor(Extractor):
         self.model = match[1]
 
     def items(self):
-        num = 1
         data = {"_extractor": FapelloPostExtractor}
+        model_page_url = f"{self.root}/{self.model}/"
+        model_page = self.request(model_page_url).text
+        model_name = text.extr(
+            model_page,
+            '<h2 class="font-semibold lg:text-2xl text-lg mb-2 mt-4">',
+            '</h2>'
+        )
+        aliases = text.extr(
+            model_page,
+            '<p class="flex font-semibold mb-3 space-x-2  dark:text-gray-10">',
+            '</p>'
+        ).split(", ")
+        if (len(aliases) == 1 and aliases[0] == ""):
+            aliases.clear()
+        data["model_name"] = model_name
+        data["aliases"] = aliases
+        num = 1
         while True:
-            url = f"{self.root}/ajax/model/{self.model}/page-{num}/"
-            page = self.request(url).text
+            ajax_url = f"{self.root}/ajax/model/{self.model}/page-{num}/"
+            page = self.request(ajax_url).text
             if not page:
                 return
 
-            url = None
-            for url in text.extract_iter(page, '<a href="', '"'):
-                if url == "javascript:void(0);":
+            post_url = None
+            for post_url in text.extract_iter(page, '<a href="', '"'):
+                if post_url == "javascript:void(0);":
                     continue
-                yield Message.Queue, url, data
-            if url is None:
+                yield Message.Queue, post_url, data
+            if post_url is None:
                 return
             num += 1
 
