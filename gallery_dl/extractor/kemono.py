@@ -23,28 +23,53 @@ class KemonoExtractor(Extractor):
     """Base class for kemono extractors"""
     category = "kemono"
     root = "https://kemono.cr"
+    root_dl = None
     directory_fmt = ("{category}", "{service}", "{user}")
     filename_fmt = "{id}_{title[:180]}_{num:>02}_{filename[:180]}.{extension}"
     archive_fmt = "{service}_{user}_{id}_{num}"
     cookies_domain = ".kemono.cr"
+    _default_file_order = ("attachments", "file", "inline")
+    _thumbnail_extension = "jpg"
+    _original_default = False
+    _tags_default_empty = False
+    _find_inline_hosts = r"kemono\.cr|coomer\.st"
 
     def __init__(self, match):
         if match[1] == "coomer":
             self.category = "coomer"
             self.root = "https://coomer.st"
             self.cookies_domain = ".coomer.st"
+            self._default_file_order = ("file", "attachments", "inline")
         Extractor.__init__(self, match)
 
     def _init(self):
-        self.api = KemonoAPI(self)
-        self.revisions = self.config("revisions")
-        if self.revisions:
-            self.revisions_unique = (self.revisions == "unique")
+        if domain := self.config("domain"):
+            self.root = (text.root_from_url(self.url) if domain == "auto" else
+                         text.ensure_http_scheme(domain))
+            lhs, sep, rhs = self.root.partition("://")
+            self.root_dl = f"{lhs}{sep}file.{rhs}"
+            self.cookies_domain = "." + rhs
+        if self.root_dl is None:
+            self.root_dl = self.root
+
+        if revisions := self.config("revisions"):
+            self.revisions = True
+            self.revisions_unique = (revisions == "unique")
+        else:
+            self.revisions = False
         order = self.config("order-revisions")
         self.revisions_reverse = order[0] in {"r", "a"} if order else False
 
+        if deferred := self.config("deferred", True):
+            self.deferred = True
+            self.deferred_only = (deferred == "only")
+        else:
+            self.deferred = self.deferred_only = False
+
+        self.api = KemonoAPI(self)
         self._find_inline = text.re(
-            r'src="(?:https?://(?:kemono\.cr|coomer\.st))?(/inline/[^"]+'
+            rf'src="(?:https?://(?:{self._find_inline_hosts}))?'
+            r'(/inline/[^"]+'
             r'|/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{64}\.[^"]+)').findall
         self._json_dumps = json.JSONEncoder(
             ensure_ascii=False, check_circular=False,
@@ -60,15 +85,14 @@ class KemonoExtractor(Extractor):
         comments = True if self.config("comments") else False
         dms = True if self.config("dms") else None
         max_posts = self.config("max-posts")
+        previews = True if self.config("previews") else False
+        original = True if self.config("original", self._original_default) \
+            else False
         creator_info = {} if self.config("metadata", True) else None
         exts_archive = util.EXTS_ARCHIVE
         exts_thmb = util.EXTS_IMAGE
-
-        if self.config("original", False):
-            original = True
-        else:
-            original = False
-            root_thmb = self.root.replace("://", "://img.") + "/thumbnail/data"
+        thmb_ext = self._thumbnail_extension
+        root_thmb = self.root.replace("://", "://img.") + "/thumbnail/data"
 
         if duplicates := self.config("duplicates"):
             if isinstance(duplicates, str):
@@ -99,6 +123,13 @@ class KemonoExtractor(Extractor):
                 post.get("published") or post.get("added") or "")
             service = post["service"]
             creator_id = post["user"]
+
+            if post.get("has_full", True):
+                warning = True
+            else:
+                warning = False
+                self.log.warning("%s: Incomplete/Missing file import ('%s')",
+                                 post["id"], post.get("preview_state"))
 
             if creator_info is not None:
                 key = f"{service}_{creator_id}"
@@ -133,16 +164,39 @@ class KemonoExtractor(Extractor):
                         post["service"], post["user"])
                 post["announcements"] = announcements
 
+            if tags := post.get("tags"):
+                if isinstance(tags, str):
+                    post["tags"] = tags[1:-1].replace('"', '').split(",")
+            elif self._tags_default_empty:
+                post["tags"] = ()
+
             files = []
             hashes = set()
             post_archives = post["archives"] = archives_type()
 
             for file in itertools.chain.from_iterable(
                     g(post) for g in generators):
-                url = file["path"]
+                try:
+                    url = file["path"]
+                except KeyError:
+                    if file.get("deferred"):
+                        self.log.info("%s: Skipping %s ('deferred')",
+                                      post["id"], file.get("name"))
+                    elif warning:
+                        warning = False
+                        self.log.debug(file)
+                        self.log.warning("%s: Incomplete import", post["id"])
+                    continue
 
                 if "\\" in url:
                     file["path"] = url = url.replace("\\", "/")
+
+                if "url" in file:
+                    pass
+                elif url[0] == "/":
+                    file["url"] = f"{self.root_dl}/data{url}"
+                else:
+                    file["url"] = url
 
                 if match := find_hash(url):
                     file["hash"] = hash = match[1]
@@ -154,16 +208,9 @@ class KemonoExtractor(Extractor):
                 else:
                     file["hash"] = hash = ""
 
-                if url[0] == "/":
-                    url = f"{self.root}/data{url}"
-                elif url.startswith(self.root):
-                    url = f"{self.root}/data{url[20:]}"
-                file["url"] = url
-
                 if name := file.get("name"):
                     text.nameext_from_name(name, file)
                     ext = text.ext_from_url(url)
-
                     if not file["extension"]:
                         file["extension"] = ext
                     elif ext == "txt" and file["extension"] != "txt":
@@ -200,15 +247,42 @@ class KemonoExtractor(Extractor):
             post["count"] = len(files)
             post["original"] = original
             yield Message.Directory, "", post
+
             if original:
-                for post["num"], file in enumerate(files, 1):
-                    post.update(file)
-                    yield Message.Url, file["url"], post
+                if post.get("deferred") and self.deferred_only:
+                    num = 0
+                    for file in files:
+                        if not file.get("deferred"):
+                            continue
+                        num += 1
+                        file["num"] = num
+                        file["original"] = True
+                        post.update(file)
+                        yield Message.Url, file["url"], post
+                else:
+                    for post["num"], file in enumerate(files, 1):
+                        if not file.get("preview_only") or \
+                                file.get("deferred"):
+                            url = file["url"]
+                            file["original"] = True
+                            if previews and file["thumbnail"]:
+                                file["_fallback"] = (root_thmb + file["path"],)
+                        elif previews:
+                            url = root_thmb + file["path"]
+                            file["extension"] = thmb_ext
+                            file["original"] = False
+                        else:
+                            self.log.info("%s: Skipping %s ('preview only')",
+                                          post["id"], file["path"][7:])
+                            continue
+                        post.update(file)
+                        yield Message.Url, url, post
             else:
                 for post["num"], file in enumerate(files, 1):
                     if file["thumbnail"]:
                         post.update(file)
-                        post["extension"] = "jpg"
+                        post["extension"] = thmb_ext
+                        post["original"] = False
                         yield Message.Url, root_thmb + file["path"], post
                     else:
                         self.log.warning("%s: Skipping %s",
@@ -238,33 +312,54 @@ class KemonoExtractor(Extractor):
 
         return {c.name: c.value for c in response.cookies}
 
-    def _file(self, post):
+    def _extract_file(self, post):
         file = post["file"]
         if not file or "path" not in file:
             return ()
         file["type"] = "file"
+        if file.get("deferred"):
+            self._extract_deferred(post, file)
         return (file,)
 
-    def _attachments(self, post):
-        for attachment in post["attachments"]:
-            attachment["type"] = "attachment"
+    def _extract_attachments(self, post):
+        for file in post["attachments"]:
+            file["type"] = "attachment"
+            if file.get("deferred"):
+                self._extract_deferred(post, file)
         return post["attachments"]
 
-    def _inline(self, post):
+    def _extract_deferred(self, post, file):
+        if not self.deferred:
+            if file.get("temp_url"):
+                post["deferred"] = True
+        elif url := file.get("temp_url"):
+            post["deferred"] = True
+            if text.ext_from_url(url) == "m3u8":
+                file["url"] = "ytdl:" + url
+                file["_ytdl_manifest"] = "hls"
+                file["_ytdl_manifest_headers"] = post["_http_headers"]
+            else:
+                file["url"] = url
+            if "path" not in file:
+                file["path"] = url
+        else:
+            file["deferred"] = False
+            self.log.debug("%s: Missing 'deferred' file link (%s)",
+                           post["id"], file["name"])
+
+    def _extract_inline(self, post):
         for path in self._find_inline(post.get("content") or ""):
             yield {"path": path, "name": path, "type": "inline"}
 
     def _build_file_generators(self, filetypes):
-        if filetypes is None:
-            if self.category == "coomer":
-                return (self._file, self._attachments, self._inline)
-            return (self._attachments, self._file, self._inline)
         genmap = {
-            "file"       : self._file,
-            "attachments": self._attachments,
-            "inline"     : self._inline,
+            "file"       : self._extract_file,
+            "attachments": self._extract_attachments,
+            "inline"     : self._extract_inline,
         }
-        if isinstance(filetypes, str):
+        if filetypes is None:
+            filetypes = self._default_file_order
+        elif isinstance(filetypes, str):
             filetypes = filetypes.split(",")
         return [genmap[ft] for ft in filetypes]
 
@@ -671,6 +766,10 @@ class KemonoAPI():
     https://kemono.cr/documentation/api
     """
 
+    _endpoint_file = "/v1/file/"
+    _endpoint_creator_posts = "/v1/{service}/user/{creator_id}/posts"
+    _endpoint_posts_key = "posts"
+
     def __init__(self, extractor):
         self.extractor = extractor
         self.root = extractor.root + "/api"
@@ -679,11 +778,10 @@ class KemonoAPI():
     def posts(self, offset=0, query=None, tags=None):
         endpoint = "/v1/posts"
         params = {"q": query, "o": offset, "tag": tags}
-        return self._pagination(endpoint, params, 50, "posts")
+        return self._pagination(endpoint, params, 50, self._endpoint_posts_key)
 
     def file(self, file_hash):
-        endpoint = "/v1/file/" + file_hash
-        return self._call(endpoint)
+        return self._call(self._endpoint_file + file_hash)
 
     def creators(self):
         endpoint = "/v1/creators"
@@ -691,7 +789,8 @@ class KemonoAPI():
 
     def creator_posts(self, service, creator_id,
                       offset=0, query=None, tags=None):
-        endpoint = f"/v1/{service}/user/{creator_id}/posts"
+        endpoint = self._endpoint_creator_posts.format(
+            service=service, creator_id=creator_id)
         params = {"o": offset, "tag": tags, "q": query}
         return self._pagination(endpoint, params, 50)
 
