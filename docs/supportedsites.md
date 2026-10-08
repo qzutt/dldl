@@ -1476,6 +1476,12 @@ Consider all listed sites to potentially be NSFW.
         <span title="http://www.poringa.net/USER">User Profiles</span></td>
     <td></td>
 </tr>
+<tr id="pornchat" title="pornchat">
+    <td>Pornchat</td>
+    <td>https://multi.pornchat.com/</td>
+    <td><span title="https://multi.pornchat.com/gallery/12345/0a1b/TITLE/">Galleries</span></td>
+    <td></td>
+</tr>
 <tr id="pornhub" title="pornhub">
     <td>Pornhub</td>
     <td>https://www.pornhub.com/</td>
