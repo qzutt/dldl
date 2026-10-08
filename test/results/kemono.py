@@ -712,7 +712,7 @@ __tests__ = (
     "#comment" : "'inline' files",
     "#category": ("", "kemono", "discord"),
     "#class"   : kemono.KemonoDiscordExtractor,
-    "#options" : {"image-filter": "type == 'inline'"},
+    "#options" : {"image-filter": "type == 'inline'", "original": True},
     "#pattern" : r"https://cdn\.discordapp\.com/attachments/\d+/\d+/.+$",
     "#range"   : "1-5",
 

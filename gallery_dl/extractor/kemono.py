@@ -24,6 +24,7 @@ class KemonoExtractor(Extractor):
     category = "kemono"
     root = "https://kemono.cr"
     root_dl = None
+    root_thmb = None
     directory_fmt = ("{category}", "{service}", "{user}")
     filename_fmt = "{id}_{title[:180]}_{num:>02}_{filename[:180]}.{extension}"
     archive_fmt = "{service}_{user}_{id}_{num}"
@@ -48,9 +49,13 @@ class KemonoExtractor(Extractor):
                          text.ensure_http_scheme(domain))
             lhs, sep, rhs = self.root.partition("://")
             self.root_dl = f"{lhs}{sep}file.{rhs}"
+            self.root_thmb = f"{lhs}{sep}img.{rhs}"
             self.cookies_domain = "." + rhs
         if self.root_dl is None:
             self.root_dl = self.root
+        if self.root_thmb is None:
+            lhs, sep, rhs = self.root.partition("://")
+            self.root_thmb = f"{lhs}{sep}img.{rhs}"
 
         if revisions := self.config("revisions"):
             self.revisions = True
@@ -88,11 +93,16 @@ class KemonoExtractor(Extractor):
         previews = True if self.config("previews") else False
         original = True if self.config("original", self._original_default) \
             else False
+        thumbnails = self.config("thumbnails")
+        if thumbnails is None:
+            thumbnails = not original
+        else:
+            thumbnails = bool(thumbnails)
         creator_info = {} if self.config("metadata", True) else None
         exts_archive = util.EXTS_ARCHIVE
         exts_thmb = util.EXTS_IMAGE
         thmb_ext = self._thumbnail_extension
-        root_thmb = self.root.replace("://", "://img.") + "/thumbnail/data"
+        root_thmb = self.root_thmb + "/thumbnail/data"
 
         if duplicates := self.config("duplicates"):
             if isinstance(duplicates, str):
@@ -261,8 +271,9 @@ class KemonoExtractor(Extractor):
                         yield Message.Url, file["url"], post
                 else:
                     for post["num"], file in enumerate(files, 1):
-                        if not file.get("preview_only") or \
-                                file.get("deferred"):
+                        primary_full = not file.get("preview_only") or \
+                            file.get("deferred")
+                        if primary_full:
                             url = file["url"]
                             file["original"] = True
                             if previews and file["thumbnail"]:
@@ -277,7 +288,18 @@ class KemonoExtractor(Extractor):
                             continue
                         post.update(file)
                         yield Message.Url, url, post
-            else:
+
+                        if thumbnails and primary_full and file["thumbnail"]:
+                            thumb = post.copy()
+                            thumb["id"] = f"{post['id']}thumb"
+                            thumb["extension"] = thmb_ext
+                            thumb["original"] = False
+                            thumb.pop("_fallback", None)
+                            thumb.pop("_http_validate", None)
+                            yield (
+                                Message.Url, root_thmb + file["path"], thumb
+                            )
+            elif thumbnails:
                 for post["num"], file in enumerate(files, 1):
                     if file["thumbnail"]:
                         post.update(file)
@@ -574,13 +596,15 @@ class KemonoDiscordExtractor(KemonoExtractor):
         archives_type = dict if self.config("archives-format") in {
             "dict", "object"} else list
         exts_archive = util.EXTS_ARCHIVE
-
-        if self.config("original", False):
-            original = True
+        exts_thmb = util.EXTS_IMAGE
+        thmb_ext = self._thumbnail_extension
+        root_thmb = self.root_thmb + "/thumbnail/data"
+        original = True if self.config("original", False) else False
+        thumbnails = self.config("thumbnails")
+        if thumbnails is None:
+            thumbnails = not original
         else:
-            original = False
-            root_thmb = self.root.replace("://", "://img.") + "/thumbnail/data"
-            exts_thmb = util.EXTS_IMAGE
+            thumbnails = bool(thumbnails)
 
         if (order := self.config("order-posts")) and order[0] in {"r", "d"}:
             posts = self.api.discord_channel(channel_id, channel["post_count"])
@@ -643,19 +667,38 @@ class KemonoDiscordExtractor(KemonoExtractor):
                     else:
                         post_archives.append(archive)
 
-                if original:
-                    if url[0] == "/":
-                        url = f"{self.root}/data{url}"
-                    elif url.startswith(self.root):
-                        url = f"{self.root}/data{url[20:]}"
-                elif ext in exts_thmb:
-                    url = root_thmb + file["path"]
-                    post["extension"] = "jpg"
-                else:
+                kemono_hosted = file["path"].startswith("/")
+                has_thumb = (ext in exts_thmb) and kemono_hosted
+                emit_full = original
+                emit_thumb = thumbnails and has_thumb
+
+                if not emit_full and not emit_thumb:
                     self.log.warning("%s: Skipping %s",
                                      post["id"], file["path"][7:])
                     continue
-                yield Message.Url, url, post
+
+                if emit_full:
+                    if kemono_hosted:
+                        full_url = f"{self.root}/data{url}"
+                    elif url.startswith(self.root):
+                        full_url = f"{self.root}/data" \
+                            f"{url[len(self.root):]}"
+                    else:
+                        full_url = url
+                    yield Message.Url, full_url, post
+
+                if emit_thumb:
+                    thumb_url = root_thmb + file["path"]
+                    if emit_full:
+                        thumb = post.copy()
+                        thumb["id"] = f"{post['id']}thumb"
+                        thumb["extension"] = thmb_ext
+                        thumb.pop("_fallback", None)
+                        thumb.pop("_http_validate", None)
+                        yield Message.Url, thumb_url, thumb
+                    else:
+                        post["extension"] = thmb_ext
+                        yield Message.Url, thumb_url, post
 
 
 class KemonoDiscordServerExtractor(KemonoExtractor):
