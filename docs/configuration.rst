@@ -667,6 +667,7 @@ Default
         ``sizebooru``       |
         ``sofurry``         |
         ``soundgasm``       |
+        ``steamcommunity``  |
         ``thehentaiworld``  |
         ``urlgalleries``    |
         ``vk``              |
@@ -3137,6 +3138,31 @@ Description
     Also extract subfolder content.
 
 
+extractor.directlink.transform
+------------------------------
+Type
+    * ``object`` (`pattern` → `replacement`)
+    * ``list`` of [`pattern`, `replacement`] pairs
+Example
+    .. code:: json
+
+        {
+            "/foo" : "/bar/baz",
+            "([?&])dl=0\\b": "\\1dl=1"
+        }
+
+    .. code:: json
+
+        [
+            ["/foo" , "/bar/baz"],
+            ["([?&])dl=0\\b": "\\1dl=1"]
+        ]
+Description
+    Transform URLs by substituting all matching `patterns`
+    with their respective `replacements`
+    using `re.sub() <https://docs.python.org/3/library/re.html#re.sub>`_.
+
+
 extractor.discord.embeds
 ------------------------
 Type
@@ -4124,6 +4150,18 @@ Description
         Do not download audio files
 
 
+extractor.instagram.covers
+--------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Download ``highlight`` cover images.
+Note
+    This option only affects ``highlights``.
+
+
 extractor.instagram.cursor
 --------------------------
 Type
@@ -4289,28 +4327,6 @@ Description
         Refresh cache entry after ``EXP`` seconds.
     ``false`` | ``"memory"``
         Cache user data in memory
-
-
-extractor.instagram.user-strategy
----------------------------------
-Type
-    * ``string``
-    * ``list`` of ``strings``
-Default
-    ``["search", "web"]``
-Example
-    * ``"web,info,search"``
-    * ``["web", "info", "search"]``
-Description
-    Selects how to retrieve user IDs and profile data.
-
-    ``"search"`` | ``"topsearch"``
-        Use `topsearch` API results
-    ``"info"`` | ``"web_profile_info"``
-        | Use `web_profile_info` API results
-        | (high liklyhood of ``429 Too Many Requests`` errors)
-    ``"web"`` | ``"webpage"``
-        Extract minimal user information from profile webpage
 
 
 extractor.instagram.videos
@@ -6089,6 +6105,25 @@ Description
     Process replurked posts in addition to original posts.
 
 
+extractor.pornhub.include
+-------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    * ``["photos"]``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``avatar``
+    * ``background``
+    * ``photos``
+    * ``gifs``
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
+
+
 extractor.[postmill].save-link-post-body
 ----------------------------------------
 Type
@@ -6110,8 +6145,6 @@ Description
 
     Use ``true`` to download animated images as gifs and ``false``
     to download as mp4 videos.
-
-
 
 
 extractor.reddit.api
@@ -6672,6 +6705,19 @@ Description
 
     Disabling this option will download files
     via their `display` URL in ``.webp`` format.
+
+
+extractor.steamcommunity.metadata
+---------------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Extract additional metadata.
+Note
+    This requires 1 additional HTTP request per item
+    and is likely to result in ``429 Too Many Requests`` errors.
 
 
 extractor.steamgriddb.animated
@@ -7619,6 +7665,17 @@ Description
     a quoted (original) Tweet when it sees the Tweet which quotes it.
 
 
+extractor.twitter.quoted-expand
+-------------------------------
+Type
+    ``bool``
+Default
+    `extractor.twitter.quoted`_
+Description
+    When encountering a quoted Tweet with empty/missing data,
+    fetch its complete body via an additional API request.
+
+
 extractor.twitter.ratelimit
 ---------------------------
 Type
@@ -8303,6 +8360,21 @@ Description
     For ``Category:`` pages, recursively descent into subcategories.
 
 
+extractor.xasiat.format
+-----------------------
+Type
+    ``string``
+Default
+    ``"best"``
+Description
+    Selects video download format.
+
+    ``"HD"`` | ``"hd"`` | ``"best"``
+        "Best Quality" format
+    ``"SD"`` | ``"sd"`` | ``"480p"``
+        "SD" format
+
+
 extractor.[xenforo].attachments
 -------------------------------
 Type
@@ -8407,7 +8479,7 @@ Description
 extractor.ytdl.deprecations
 ---------------------------
 Type
-    ´´bool´´
+    ``bool``
 Default
     ``false``
 Description
@@ -8516,6 +8588,17 @@ Description
     `yt-dlp's docstrings <https://github.com/yt-dlp/yt-dlp/blob/2024.05.27/yt_dlp/YoutubeDL.py#L200>`__
     /
     `youtube-dl's docstrings <https://github.com/ytdl-org/youtube-dl/blob/0153b387e57e0bb8e580f1869f85596d2767fb0d/youtube_dl/YoutubeDL.py#L157>`__
+
+
+extractor.ytdl.websites
+-----------------------
+Type
+    ``list`` of ``strings``
+Example
+    ``["youtube", "bitchute", "nebula"]``
+Description
+    When `enabled <extractor.ytdl.enabled_>`__,
+    only allow usage without `ytdl:` URL prefix for the specified websites.
 
 
 extractor.zerochan.extensions
@@ -8962,7 +9045,7 @@ Description
 downloader.ytdl.deprecations
 ----------------------------
 Type
-    ´´bool´´
+    ``bool``
 Default
     ``false``
 Description
@@ -10246,7 +10329,8 @@ Type
 Default
     ``"file"``
 Description
-    The event(s) for which `python.function`_ gets called.
+    The event(s) for which `python.function`_ is called
+    or `python.expression`_ is evaluated.
 
     See `metadata.event`_ for a list of available events.
 
@@ -10280,6 +10364,34 @@ Description
       ``<function name>`` is the name of the function in that module.
 
     It gets called with the current metadata dict as argument.
+
+
+python.args
+-----------
+Type
+    ``list`` of `Format Strings`_
+Example
+    ``["{username!c}", "\fE width*height", "\fF {site//(1024*1024)}MB"]``
+Description
+    List of additional positional arguments
+    that get passed to `python.function`_.
+
+
+python.kwargs
+-------------
+Type
+    ``object`` (`name` → `Format String`_)
+Example
+    .. code:: json
+
+        {
+            "user"  : "{username!c}",
+            "pixels": "\fE width*height",
+            "size"  : "\fF {size//(1024*1024)}MB"]`
+        }
+Description
+    Mapping of additional keyword arguments
+    that get passed to `python.function`_.
 
 
 python.mode
@@ -10854,7 +10966,8 @@ Description
 environment
 -----------
 Type
-    ``object`` (`name` → `value`)
+    * ``object`` (`name` → `value`)
+    * ``list`` of [`name`, `value`] pairs
 Example
     .. code:: json
 
@@ -10862,14 +10975,30 @@ Example
             "_config" : "~/.config/gallery-dl",
             "_cookies": "$_config/cookies"
         }
+
+    .. code:: json
+
+        [
+            ["_config" , "~/.config/gallery-dl"],
+            ["_cookies", "$_config/cookies"]
+        ]
 Description
     Additional environment variable values
     that get set during program initialization.
-
-    | References to other environment variables and tildes `~` get expanded.
-    | Include a ``"/expand": false`` name-value pair to disable this behavior.
 Note
     These can then be used as replacements in |Path|_ values.
+
+
+environment-expand
+------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Expand environment variables and tildes `~` in |environment|_ values.
+
+.. |environment| replace:: ``environment``
 
 
 filters-environment
@@ -10931,6 +11060,24 @@ Example
     ``["~/urls.txt", "$HOME/input"]``
 Description
     Additional input files.
+
+
+follow-symlinks
+---------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    When updating the contents of
+
+    * ``--cookies``
+    * ``--input-file-comment``
+    * ``--input-file-delete``
+
+    files, follow symlinks and update their targets.
+
+    Otherwise, symlinks are replaced with regular files.
 
 
 signals-ignore

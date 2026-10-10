@@ -231,6 +231,12 @@ __tests__ = (
 },
 
 {
+    "#url"     : "https://x.com/i/history/likes",
+    "#category": ("", "twitter", "likes"),
+    "#class"   : twitter.TwitterLikesExtractor,
+},
+
+{
     "#url"     : "https://twitter.com/supernaturepics/likes",
     "#category": ("", "twitter", "likes"),
     "#class"   : twitter.TwitterLikesExtractor,
@@ -753,6 +759,23 @@ The Washington Post writes, "Three weeks after the toxic train derailment in Ohi
         "https://pbs.twimg.com/card_img/2018786672511696896/m5Ruc5vN?format=jpg&name=orig",
         "https://pbs.twimg.com/card_img/2018786687682527232/uUC90W_Q?format=jpg&name=orig",
     ),
+},
+
+{
+    "#url"     : "https://x.com/hinpuu/status/2098577735610454337",
+    "#comment" : "'limitedActionResults' quote (#9767)",
+    "#class"   : twitter.TwitterTweetExtractor,
+    "#options" : {"quoted": True},
+    "#results" : "https://pbs.twimg.com/media/HR8eICKaQAASCkC?format=jpg&name=orig",
+
+    "conversation_id": 2098429080182087924,
+    "date"           : "dt:2026-09-11 15:10:54",
+    "width"          : 1434,
+    "height"         : 2048,
+    "lang"           : "ko",
+    "quote_id"       : 2098577735610454337,
+    "quoted_id"      : 0,
+    "tweet_id"       : 2098429080182087924,
 },
 
 {

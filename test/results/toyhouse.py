@@ -30,7 +30,7 @@ __tests__ = (
     "#comment" : "protected by Content Warning",
     "#category": ("", "toyhouse", "art"),
     "#class"   : toyhouse.ToyhouseArtExtractor,
-    "#count"   : ">= 19",
+    "#count"   : range(15, 20),
 },
 
 {
@@ -128,6 +128,63 @@ __tests__ = (
     "hash"      : "jGT",
     "id"        : "98266697",
     "status"    : "thumbnail",
+},
+
+{
+    "#url"     : "https://toyhou.se/9867694.reed/93386749",
+    "#class"   : toyhouse.ToyhouseImageExtractor,
+},
+
+{
+    "#url"     : "https://toyhou.se/1824619.apricot/gallery",
+    "#class"   : toyhouse.ToyhouseCharacterGalleryExtractor,
+    "#pattern" : r"https://(f2\.toyhou\.se/file/f2\-toyhou\-se|file\.toyhou\.se)/images/\d+_\w+\.(jpg|png|gif)",
+    "#count"   : 129,
+
+    "character"     : "Apricot",
+    "character_id"  : "1824619",
+    "character_slug": "apricot",
+    "date"          : "type:datetime",
+    "extension"     : {"jpg", "png", "gif"},
+    "status"        : "original",
+    "user"          : "d-floe",
+},
+
+{
+    "#url"     : "https://toyhou.se/9869607.the-carnelian/27007593.cinna/gallery",
+    "#comment" : "character tab page (#493)",
+    "#class"   : toyhouse.ToyhouseCharacterGalleryExtractor,
+    "#results" : "https://f2.toyhou.se/file/f2-toyhou-se/images/81260655_zKy4ABYvKzDecY4.png",
+
+    "artists"       : ["darkvvision"],
+    "character"     : "THE CARNELIAN",
+    "character_id"  : "9869607",
+    "character_slug": "the-carnelian",
+    "date"          : "dt:2024-04-27 23:13:42",
+    "detail"        : "0",
+    "display_name"  : "nun",
+    "extension"     : "png",
+    "filename"      : "81260655_zKy4ABYvKzDecY4",
+    "folder"        : "CINNAS",
+    "folder_id"     : "5449272",
+    "hash"          : "zKy4ABYvKzDecY4",
+    "id"            : "81260655",
+    "status"        : "original",
+    "tab"           : "CINNA",
+    "tab_id"        : "27007593",
+    "tab_slug"      : "cinna",
+    "url"           : "https://f2.toyhou.se/file/f2-toyhou-se/images/81260655_zKy4ABYvKzDecY4.png",
+    "user"          : "nun",
+    "characters"    : [
+        "THE CARNELIAN",
+        "(",
+        "CINNA)",
+    ],
+},
+
+{
+    "#url"     : "https://toyhou.se/9869607.foo/27007593./gallery",
+    "#class"   : toyhouse.ToyhouseCharacterGalleryExtractor,
 },
 
 )

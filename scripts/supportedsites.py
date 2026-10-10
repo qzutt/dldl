@@ -223,6 +223,7 @@ CATEGORY_MAP = {
     "socialmediagirlsforum": "Social Media Girls Forums",
     "sofurry"        : "SoFurry",
     "speakerdeck"    : "Speaker Deck",
+    "steamcommunity" : "Steam Community",
     "steamgriddb"    : "SteamGridDB",
     "subscribestar"  : "SubscribeStar",
     "tbib"           : "The Big ImageBoard",
@@ -460,7 +461,9 @@ SUBCATEGORY_MAP = {
         "post": "Posts Images",
     },
     "pornhub": {
-        "gifs": "",
+        "asset": ("Avatars", "Banners"),
+        "gif"  : "GIFs",
+        "gifs" : "User GIFs",
     },
     "raddle": {
         "usersubmissions": "User Profiles",
@@ -495,6 +498,10 @@ SUBCATEGORY_MAP = {
     "snapchat": {
         "story": "",
         "spotlight": "",
+    },
+    "steamcommunity": {
+        "game": "Game Media",
+        "user": "User Media",
     },
     "steamgriddb": {
         "asset": "Individual Assets",

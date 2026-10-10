@@ -43,6 +43,7 @@ class TwitterExtractor(Extractor):
         self.twitpic = self.config("twitpic", False)
         self.pinned = self.config("pinned", False)
         self.quoted = self.config("quoted", False)
+        self.quoted_expand = self.quoted and self.config("quoted-expand", True)
         self.ads = self.config("ads", False)
         self.cards = self.config("cards", False)
         self.cards_blacklist = self.config("cards-blacklist")
@@ -1070,23 +1071,27 @@ class TwitterMediaExtractor(TwitterExtractor):
 class TwitterLikesExtractor(TwitterExtractor):
     """Extractor for liked tweets"""
     subcategory = "likes"
-    pattern = USER_PATTERN + r"/likes(?!\w)"
-    example = "https://x.com/USER/likes"
-
-    def metadata(self):
-        return {"user_likes": self.user}
+    pattern = BASE_PATTERN + r"/(i/history|[^/?#]+)/likes(?!\w)"
+    example = "https://x.com/i/history/likes"
 
     def tweets(self):
+        if self.user == "i/history":
+            if twid := self.cookies.get("twid", domain=self.cookies_domain):
+                self.user = "id:" + twid.rpartition("%3D")[2]
+            else:
+                raise self.exc.AuthRequired("'twid' cookie")
+        self.replies = True if self.replies else False
         return self.api.user_likes(self.user)
 
 
 class TwitterBookmarkExtractor(TwitterExtractor):
     """Extractor for bookmarked tweets"""
     subcategory = "bookmark"
-    pattern = BASE_PATTERN + r"/i/(?:history|bookmarks)()"
+    pattern = BASE_PATTERN + r"/i/(?:history|bookmarks)/?$()"
     example = "https://x.com/i/history"
 
     def tweets(self):
+        self.replies = True if self.replies else False
         return self.api.user_bookmarks()
 
     def _transform_tweet(self, tweet):
@@ -2380,7 +2385,20 @@ class TwitterAPI():
 
                 if "quoted_status_result" in tweet:
                     try:
-                        quoted = tweet["quoted_status_result"]["result"]
+                        if quoted := tweet["quoted_status_result"]:
+                            quoted = quoted["result"]
+                        elif extr.quoted_expand:
+                            quoted_id = legacy["quoted_status_id_str"]
+                            extr.log.debug("Retrieving data for quote %s",
+                                           quoted_id)
+                            for quoted in self.tweet_detail(quoted_id):
+                                if quoted["rest_id"] == quoted_id:
+                                    break
+                            else:
+                                quoted = {}
+                        if "tweet" in quoted:
+                            #  limitedActionResults
+                            quoted = quoted["tweet"]
                         quoted["legacy"]["quoted_by"] = (
                             tweet["core"]["user_results"]["result"]
                             ["core"]["screen_name"])

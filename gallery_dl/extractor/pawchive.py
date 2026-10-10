@@ -101,7 +101,10 @@ class PawchiveExtractor(Extractor):
             service = post["service"]
             creator_id = post["user"]
 
-            if not post.get("has_full", True):
+            if post.get("has_full", True):
+                warning = True
+            else:
+                warning = False
                 self.log.warning("%s: Incomplete/Missing file import ('%s')",
                                  post["id"], post.get("preview_state"))
 
@@ -136,7 +139,6 @@ class PawchiveExtractor(Extractor):
 
             files = []
             hashes = set()
-            warning = True
             post_archives = post["archives"] = archives_type()
 
             for file in itertools.chain.from_iterable(
@@ -156,7 +158,9 @@ class PawchiveExtractor(Extractor):
                 if "\\" in path:
                     file["path"] = path = path.replace("\\", "/")
 
-                if path[0] == "/":
+                if "url" in file:
+                    pass
+                elif path[0] == "/":
                     file["url"] = f"{self.root_dl}/data{path}"
                 else:
                     file["url"] = path
@@ -218,7 +222,8 @@ class PawchiveExtractor(Extractor):
                         yield Message.Url, file["url"], post
                 else:
                     for post["num"], file in enumerate(files, 1):
-                        if not file.get("preview_only"):
+                        if not file.get("preview_only") or \
+                                file.get("deferred"):
                             url = file["url"]
                             file["original"] = True
                             if previews and file["extension"] in exts_thmb:
@@ -249,42 +254,39 @@ class PawchiveExtractor(Extractor):
         if not file or "path" not in file:
             return ()
         file["type"] = "file"
+        if file.get("deferred"):
+            self._extract_deferred(post, file)
         return (file,)
 
     def _extract_attachments(self, post):
-        for attachment in post["attachments"]:
-            attachment["type"] = "attachment"
-            if "deferred" in attachment and attachment["deferred"]:
-                post["deferred"] = True
-                if self.deferred:
-                    self._extract_deferred(post, attachment)
+        for file in post["attachments"]:
+            file["type"] = "attachment"
+            if file.get("deferred"):
+                self._extract_deferred(post, file)
         return post["attachments"]
+
+    def _extract_deferred(self, post, file):
+        if not self.deferred:
+            if file.get("temp_url"):
+                post["deferred"] = True
+        elif url := file.get("temp_url"):
+            post["deferred"] = True
+            if text.ext_from_url(url) == "m3u8":
+                file["url"] = "ytdl:" + url
+                file["_ytdl_manifest"] = "hls"
+                file["_ytdl_manifest_headers"] = post["_http_headers"]
+            else:
+                file["url"] = url
+            if "path" not in file:
+                file["path"] = url
+        else:
+            file["deferred"] = False
+            self.log.debug("%s: Missing 'deferred' file link (%s)",
+                           post["id"], file["name"])
 
     def _extract_inline(self, post):
         for path in self._find_inline(post.get("content") or ""):
             yield {"path": path, "name": path, "type": "inline"}
-
-    def _extract_deferred(self, post, att):
-        if not (html := post.get("_html")):
-            url = (f"{self.root}/{post['service']}/user/{post['user']}/"
-                   f"post/{post['id']}")
-            html = post["_html"] = self.request(url).text
-        name = text.escape(att["name"])
-        if (pos := html.find("<summary>" + name)) >= 0 and \
-                (source := text.extract(html, "<source", ">", pos)[0]):
-            src = text.unescape(text.extr(source, 'src="', '"'))
-            if text.ext_from_url(src) == "m3u8":
-                att["path"] = "ytdl:" + src
-                att["_ytdl_manifest"] = "hls"
-                att["_ytdl_manifest_headers"] = post["_http_headers"]
-            else:
-                att["path"] = src
-        elif (pos := html.find(f">Download {name}<")) >= 0 and \
-                (href := text.rextr(html, 'href="', '"', pos)):
-            att["path"] = text.unescape(href)
-        else:
-            self.log.warning("Failed to extract 'deferred' file (%s)",
-                             att["name"])
 
     def _build_file_generators(self, filetypes):
         if filetypes is None:

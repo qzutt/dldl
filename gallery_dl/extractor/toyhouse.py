@@ -21,33 +21,21 @@ class ToyhouseExtractor(Extractor):
     directory_fmt = ("{category}", "{user|artists!S}")
     archive_fmt = "{id}"
 
-    def __init__(self, match):
-        Extractor.__init__(self, match)
-        self.user = match[1]
+    def _init(self):
         self.offset = 0
 
     def items(self):
-        metadata = self.metadata()
-
         for post in util.advance(self.posts(), self.offset):
-            if metadata:
-                post.update(metadata)
             text.nameext_from_url(post["url"], post)
             post["id"], _, post["hash"] = post["filename"].partition("_")
             yield Message.Directory, "", post
             yield Message.Url, post["url"], post
 
-    def posts(self):
-        return ()
-
-    def metadata(self):
-        return None
-
     def skip_files(self, num):
         self.offset += num
         return num
 
-    def _parse_post(self, post, needle='<a href="'):
+    def _parse_post(self, post, needle=' href="'):
         extr = text.extract_from(post)
         data = {
             "url": extr(needle, '"'),
@@ -74,12 +62,17 @@ class ToyhouseExtractor(Extractor):
 
         return data
 
-    def _pagination(self, path):
-        url = self.root + path
+    def _pagination(self, url):
         params = {"page": 1}
 
         while True:
             page = self.request(url, params=params).text
+
+            if params["page"] == 1:
+                if ">Content Warning<" in page and \
+                        self._accept_content_warning(page):
+                    continue
+                self._extract_webpage(page)
 
             cnt = 0
             for post in text.extract_iter(
@@ -87,23 +80,20 @@ class ToyhouseExtractor(Extractor):
                 cnt += 1
                 yield self._parse_post(post)
 
-            if not cnt and params["page"] == 1:
-                if self._accept_content_warning(page):
-                    continue
-                return
-
             if cnt < 18:
-                return
+                break
             params["page"] += 1
 
     def _accept_content_warning(self, page):
-        pos = page.find(' name="_token"') + 1
-        token, pos = text.extract(page, ' value="', '"', pos)
-        user , pos = text.extract(page, ' value="', '"', pos)
-        if not token or not user:
-            return False
+        data = {
+            text.extr(input, 'name="', '"'): text.unescape(
+                text.extr(input, 'value="', '"'))
+            for input in text.extract_iter(page, "<input ", ">")
+        }
 
-        data = {"_token": token, "user": user}
+        if not data.get("_token"):
+            return False
+        self.log.info("Accepting 'Content Warning'")
         self.request(self.root + "/~account/warnings/accept",
                      method="POST", data=data, allow_redirects=False)
         return True
@@ -116,22 +106,67 @@ class ToyhouseArtExtractor(ToyhouseExtractor):
     example = "https://www.toyhou.se/USER/art"
 
     def posts(self):
-        return self._pagination(f"/{self.user}/art")
+        return self._pagination(f"{self.root}/{self.groups[0]}/art")
 
-    def metadata(self):
-        return {"user": self.user}
+    def _extract_webpage(self, page):
+        if user := text.extr(page, 'class="display-user', '</'):
+            kw = self.kwdict
+            kw["user"] = text.extr(user, 'href="https://toyhou.se/', '"')
+            kw["display_name"] = text.unescape(user[user.rfind(">")+1:])
+
+
+class ToyhouseCharacterGalleryExtractor(ToyhouseExtractor):
+    """Extractor for a toyhouse character's gallery"""
+    subcategory = "character-gallery"
+    directory_fmt = ("{category}", "{user}", "Characters",
+                     "{character} ({character_id})",
+                     "{tab:?//}{tab_id:? (/)/}")
+    pattern = BASE_PATTERN + r"/(\d+\.[\w-]*)/(?:(\d+\.[\w-]*)/)?gallery"
+    example = "https://www.toyhou.se/12345.CHARACTER/gallery"
+
+    def posts(self):
+        char, tab = self.groups
+        if tab is None:
+            url = f"{self.root}/{char}/gallery"
+        else:
+            cid, _, cname = char.partition(".")
+            url = f"{self.root}/{cid}.{cname or 'name'}/{tab}/gallery"
+        return self._pagination(url)
+
+    def _extract_webpage(self, page):
+        extr = text.extract_from(page)
+        kw = self.kwdict
+        if user := extr('class="user-name">', '</'):
+            kw["user"] = text.extr(user, 'href="https://toyhou.se/', '"')
+            kw["display_name"] = text.unescape(user[user.rfind(">")+1:])
+        if folder := extr('class="character-folder', '</a'):
+            kw["folder"] = text.unescape(folder[folder.rfind(">")+1:])
+            kw["folder_id"] = text.extr(folder, '/folder:', '"')
+        if char := extr('class="character-name">', '</'):
+            kw["character"] = text.unescape(char[char.rfind(">")+1:])
+            kw["character_id"], _, kw["character_slug"] = text.extr(
+                char, ' href="/', '"').partition(".")
+        if tab := self.groups[1]:
+            kw["tab_id"] = tid = tab.partition(".")[0]
+            kw["tab_slug"] = extr(f"/{tid}.", '"')
+            kw["tab"] = text.unescape(extr("</i>", "<").strip())
 
 
 class ToyhouseImageExtractor(ToyhouseExtractor):
     """Extractor for individual toyhouse images"""
     subcategory = "image"
     pattern = (r"(?:https?://)?(?:"
-               r"(?:www\.)?toyhou\.se/~images|"
+               r"(?:www\.)?toyhou\.se/(~images|\d+\.\w+)|"
                r"f\d+\.toyhou\.se/file/[^/?#]+/(?:image|watermark|thumbnail)s"
                r")/(\d+)")
     example = "https://toyhou.se/~images/12345"
 
     def posts(self):
-        url = f"{self.root}/~images/{self.user}"
-        return (self._parse_post(
-            self.request(url).text, '<img class="mw-100" src="'),)
+        path, image_id = self.groups
+        if path is None:
+            path = "~images"
+        url = f"{self.root}/{path}/{image_id}"
+        page = self.request(url).text
+        if ">Content Warning<" in page and self._accept_content_warning(page):
+            page = self.request(url).text
+        return (self._parse_post(page, '<img class="mw-100" src="'),)
