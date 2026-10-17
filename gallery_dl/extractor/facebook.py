@@ -93,16 +93,25 @@ class FacebookExtractor(Extractor):
 
         return directory
 
+    def _extract_photo_set_id(self, photo_page):
+        """Extract the set/album id embedded in a photo page"""
+        for marker in (
+            '"url":"https:\\/\\/www.facebook.com\\/photo\\/?fbid=',
+            '"url":"\\/photo\\/?fbid=',
+        ):
+            url = text.extr(photo_page, marker, '"')
+            if url:
+                break
+        if "&set=" in url:
+            return url.rsplit("&set=", 1)[1]
+        return ""
+
     def parse_photo_page(self, photo_page):
         photo = {
             "id": text.extr(
                 photo_page, '"__isNode":"Photo","id":"', '"'
             ),
-            "set_id": text.extr(
-                photo_page,
-                '"url":"https:\\/\\/www.facebook.com\\/photo\\/?fbid=',
-                '"'
-            ).rsplit("&set=", 1)[-1],
+            "set_id": self._extract_photo_set_id(photo_page),
             "username": self.decode_all(text.extr(
                 photo_page, '"owner":{"__typename":"User","name":"', '"'
             )),
@@ -429,17 +438,29 @@ class FacebookPhotoExtractor(FacebookExtractor):
 
     def items(self):
         photo_id = self.groups[0]
-        photo_url = f"{self.root}/photo/?fbid={photo_id}&set="
+        set_id = text.parse_query(self.url.partition("?")[2]).get("set", "")
+        photo_url = f"{self.root}/photo/?fbid={photo_id}&set={set_id}"
         photo_page = self.photo_page_request_wrapper(photo_url).text
 
         i = 1
         photo = self.parse_photo_page(photo_page)
         photo["num"] = i
 
-        set_url = f"{self.root}/media/set/?set={photo['set_id']}"
-        set_page = self.request(set_url).text
+        # the set/album id is not always part of the photo page,
+        # so also fall back to the 'set' parameter
+        photo["set_id"] = photo["set_id"] or set_id
 
-        directory = self.parse_set_page(set_page)
+        directory = {}
+        if photo["set_id"]:
+            set_url = f"{self.root}/media/set/?set={photo['set_id']}"
+            set_page = self.request(set_url, fatal=False)
+            if set_page.ok:
+                directory = self.parse_set_page(set_page.text)
+            else:
+                self.log.warning(
+                    "Failed to load '%s' (%s). "
+                    "Only downloading this single photo.",
+                    set_url, set_page.status_code)
 
         for key in ("set_id", "title", "user_id", "user_pfbid", "username"):
             if not directory.get(key):
