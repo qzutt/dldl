@@ -216,6 +216,11 @@ class TumblrExtractor(Extractor):
     def _prepare_image(self, url, file):
         text.nameext_from_url(url, file)
 
+        # Tumblr's .pnj URLs can contain JPEG data. Let the downloader use
+        # the response's content type for the actual filename extension.
+        if file["extension"] == "pnj":
+            file["extension"] = ""
+
         # try ".gifv" (#3095)
         # it's unknown whether all gifs in this case are actually webps
         # incorrect extensions will be corrected by 'adjust-extensions'
@@ -424,7 +429,12 @@ class TumblrCommunityPostExtractor(TumblrExtractor):
 
     def posts(self):
         self.date_min = 0
-        post = self.api.community_post(*self.groups)
+        try:
+            post = self.api.community_post(*self.groups)
+        except self.exc.NotFoundError:
+            self.log.info(
+                "API returned 404; falling back to the public post page")
+            post = self._web_post(*self.groups)
         if post["type"] == "blocks":
             # Use a legacy post type accepted by the shared extraction flow.
             post["type"] = "text"
@@ -434,6 +444,31 @@ class TumblrCommunityPostExtractor(TumblrExtractor):
                     post["reblogged_from_name"] = trail[-1]["blog"]["name"]
                     post["reblogged_root_uuid"] = trail[0]["blog"].get("uuid")
         return (post,)
+
+    def _web_post(self, community, post_id):
+        url = (f"https://www.tumblr.com/communities/{community}"
+               f"/post/{post_id}")
+        page = self.request(url, notfound="community post").text
+        state = text.extr(
+            page, '<script type="application/json" id="___INITIAL_STATE___">',
+            '</script>')
+        if state:
+            try:
+                queries = util.json_loads(state)["queries"]["queries"]
+                key = [f"communities-post-{community}-{post_id}"]
+                for query in queries:
+                    if query.get("queryKey") == key:
+                        for page in query["state"]["data"]["pages"]:
+                            for post in page["items"]:
+                                if str(post.get("id")) == post_id:
+                                    post["id"] = int(post_id)
+                                    post["blog_name"] = (
+                                        post.get("blogName") or
+                                        post["blog"]["name"])
+                                    return post
+            except (ValueError, KeyError, TypeError):
+                pass
+        raise self.exc.NotFoundError("community post")
 
     def _setup_posttypes(self):
         return POST_TYPES

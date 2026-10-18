@@ -26,6 +26,32 @@ __tests__ = (
 },
 
 {
+    "#url"     : "https://www.tumblr.com/communities/wha-anime-only/post/830683846556205056",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.jpg",
+    "#count"   : 1,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 830683846556205056,
+    "blog_name": "@@wha-anime-only",
+    "community": {"name": "wha-anime-only"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/witch-hat-atelier/post/830770723981279232",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#range"   : "1",
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.pnj",
+    "#count"   : 1,
+
+    "id"       : 830770723981279232,
+    "extension": "",
+    "community": {"name": "witch-hat-atelier"},
+},
+
+{
     "#url"     : "http://demo.tumblr.com/",
     "#class"   : tumblr.TumblrUserExtractor,
     "#options" : {"posts": "photo"},
