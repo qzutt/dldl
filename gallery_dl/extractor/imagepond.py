@@ -9,7 +9,7 @@
 """Extractors for https://www.imagepond.net/"""
 
 from .common import Extractor, Message
-from .. import text
+from .. import text, dt
 
 BASE_PATTERN = r"(?:https?://)?(?:www\.)?imagepond\.net"
 
@@ -24,20 +24,24 @@ class ImagepondExtractor(Extractor):
     parent = True
 
     def _pagination(self, url, callback=None, pattern=None):
-        page = self.request(url).text
-
-        if callback is not None:
-            callback(page)
-
         if pattern is not None:
             find = text.re(pattern).findall
 
-        while True:
+        for page in self._pages(url, callback):
             if pattern is None:
                 yield from text.extract_iter(
                     page, "'javascript:void(0)' : '", "'")
             else:
                 yield from find(page)
+
+    def _pages(self, url, callback=None):
+        page = self.request(url).text
+
+        if callback is not None:
+            callback(page)
+
+        while True:
+            yield page
 
             pos = page.find(' rel="next"')
             if pos < 0:
@@ -132,11 +136,73 @@ class ImagepondAlbumExtractor(ImagepondExtractor):
 
     def items(self):
         url = f"{self.root}/a/{self.groups[0]}"
-
         data = {"_extractor": ImagepondFileExtractor}
-        for self.kwdict["num"], item_url in enumerate(self._pagination(
-                url, callback=self._extract_metadata_album), 1):
-            yield Message.Queue, item_url, data
+
+        if self.config("metadata"):
+            for self.kwdict["num"], item_url in enumerate(self._pagination(
+                    url, callback=self._extract_metadata_album), 1):
+                yield Message.Queue, item_url, data
+            return
+
+        # determine file URLs from album cards
+        # instead of requesting each file's page
+        num = 0
+        for page in self._pages(url, self._extract_metadata_album):
+            for card in page.split("'javascript:void(0)' : '")[1:]:
+                self.kwdict["num"] = num = num + 1
+                item_url = card[:card.find("'")]
+                if file := self._extract_file(card, item_url):
+                    yield Message.Directory, "", file
+                    yield Message.Url, file["url"], file
+                else:
+                    yield Message.Queue, item_url, data
+
+    def _extract_file(self, card, item_url):
+        caption = text.re(
+            r'<p\b[^>]*\btruncate\b[^>]*>([^<]*)</p>').search(card)
+        thumb = text.re(r'<img\b[^>]*\bsrc="([^"]+)"').search(card)
+        if not caption or not thumb:
+            return None
+
+        title = text.unescape(caption[1].strip())
+        name, _, ext = title.rpartition(".")
+        if not name or not ext.isalnum():
+            return None
+        ext = ext.lower()
+        thumb = text.unescape(thumb[1])
+
+        if thumb.endswith("_thumb.jpg"):
+            # video thumbnail next to its file
+            url = f"{thumb[:-10]}.{ext}"
+            type = "video"
+        elif thumb.endswith("/thumb/300"):
+            # redirects to 'thumb_<n>_<name>.jpg' next to its file,
+            # or to the file itself for expired items
+            url = self.request_location(thumb, interval=True)
+            base, _, name = url.rpartition("/")
+            if "_thumb." in name:
+                return None
+            if m := text.re(r"thumb_\d+_").match(name):
+                url = f"{base}/{name[m.end():].rpartition('.')[0]}.{ext}"
+            type = "video" if "/videos/" in url else "image"
+        else:
+            return None
+
+        url = url.replace("/./", "/")
+        if not text.re(r"https://media\d*\.imagepond\.net/").match(url):
+            return None
+
+        file = {
+            "url"     : url,
+            "id"      : item_url.rpartition("/")[2],
+            "title"   : title,
+            "type"    : type,
+            "date"    : dt.NONE,
+            "album_id": self.groups[0].partition("/")[0].partition("?")[0],
+        }
+        text.nameext_from_url(url, file)
+        file["mime"] = f"{type}/{file['extension']}"
+        return file
 
     def _extract_metadata_album(self, page):
         kwdict = self.kwdict
@@ -145,6 +211,7 @@ class ImagepondAlbumExtractor(ImagepondExtractor):
             title[title.find(">")+1:])
         kwdict["count"] = text.parse_int(text.extract(
             page, "<span>", " ", pos)[0])
+        kwdict["user"] = text.extr(page, "imagepond.net/user/", '"')
 
 
 class ImagepondUserExtractor(ImagepondExtractor):

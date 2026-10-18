@@ -120,12 +120,72 @@ __tests__ = (
     "#url"     : "https://www.imagepond.net/a/chv_2822",
     "#category": ("chevereto", "imagepond", "album"),
     "#class"   : imagepond.ImagepondAlbumExtractor,
+    "#options" : {"metadata": True},
     "#pattern" : imagepond.ImagepondFileExtractor.pattern,
     "#count"   : 86,
 
     "album": "Aline Torres",
     "count": 86,
     "num"  : range(1, 86),
+},
+
+{
+    "#url"     : "https://www.imagepond.net/a/AqpAr8tK",
+    "#comment" : "video URL from album card thumbnail",
+    "#category": ("chevereto", "imagepond", "album"),
+    "#class"   : imagepond.ImagepondAlbumExtractor,
+    "#range"   : "1",
+    "#results" : "https://media.imagepond.net/media/videos/MOV_0567_uJe9b2SR.mp4",
+
+    "album"    : "kk",
+    "album_id" : "AqpAr8tK",
+    "count"    : 35,
+    "date"     : "type:NullDatetime",
+    "extension": "mp4",
+    "filename" : "MOV_0567_uJe9b2SR",
+    "id"       : "RslpQK1z",
+    "mime"     : "video/mp4",
+    "num"      : 1,
+    "title"    : "MOV_0567.mp4",
+    "type"     : "video",
+    "user"     : "adm55matic_5841159",
+},
+
+{
+    "#url"     : "https://www.imagepond.net/a/chv_3022",
+    "#comment" : "image URL from thumbnail redirect + caption extension",
+    "#category": ("chevereto", "imagepond", "album"),
+    "#class"   : imagepond.ImagepondAlbumExtractor,
+    "#range"   : "7",
+    "#results" : "https://media.imagepond.net/images/videoframe_181529b2edd8bf54bea95.png",
+
+    "album"    : "pvt",
+    "album_id" : "chv_3022",
+    "count"    : 174,
+    "extension": "png",
+    "id"       : "chv_157651",
+    "mime"     : "image/png",
+    "num"      : 7,
+    "title"    : "videoframe_18152.png",
+    "type"     : "image",
+    "user"     : "hubop",
+},
+
+{
+    "#url"     : "https://www.imagepond.net/a/AXxfH2Fp",
+    "#comment" : "expired items",
+    "#category": ("chevereto", "imagepond", "album"),
+    "#class"   : imagepond.ImagepondAlbumExtractor,
+    "#range"   : "1-2",
+    "#results" : (
+        "https://media.imagepond.net/media/videos/20260820_221249_TfNxuyl0.mp4",
+        "https://media.imagepond.net/media/images/Screenshot_20260827_093756_Chrome_qiO2P0eC.jpg",
+    ),
+
+    "album"    : "Schwester teil1 teil2 teil 3",
+    "album_id" : "AXxfH2Fp",
+    "count"    : 18,
+    "user"     : "tommy79",
 },
 
 {

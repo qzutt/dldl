@@ -4102,6 +4102,20 @@ Description
     for instructions on how to generate such a token.
 
 
+extractor.imagepond.metadata
+----------------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    For albums, request each file's page to provide
+    ``date``, ``width``, ``height``, and ``duration`` metadata.
+
+    When disabled, file URLs are determined from album pages,
+    which requires fewer requests.
+
+
 extractor.imgur.client-id
 -------------------------
 Type
