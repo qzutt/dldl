@@ -52,6 +52,118 @@ __tests__ = (
 },
 
 {
+    "#url"     : "https://www.tumblr.com/communities/cat-pics/post/781724170049421312",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#metadata": "post",
+    "#count"   : 0,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 781724170049421312,
+    "community": {"name": "cat-pics"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/art-fight-buddies/post/775927376865574912",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.pnj",
+    "#count"   : 1,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 775927376865574912,
+    "extension": "",
+    "community": {"name": "art-fight-buddies"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/writing-writers/post/775662516754956288",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#metadata": "post",
+    "#count"   : 0,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 775662516754956288,
+    "community": {"name": "writing-writers"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/off-the-beaten-quest/post/799717452235915264",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://v[a-z]?\.media\.tumblr\.com/.+\.mp4",
+    "#count"   : 1,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 799717452235915264,
+    "extension": "mp4",
+    "community": {"name": "off-the-beaten-quest"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/voidpunk-nonhuman-safe-zone/post/774711250222481408",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#metadata": "post",
+    "#count"   : 0,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 774711250222481408,
+    "community": {"name": "voidpunk-nonhuman-safe-zone"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/music-loversforever/post/782016935543160832",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#metadata": "post",
+    "#count"   : 0,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 782016935543160832,
+    "community": {"name": "music-loversforever"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/romance-book-girlies/post/788547614866030592",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#metadata": "post",
+    "#count"   : 0,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 788547614866030592,
+    "community": {"name": "romance-book-girlies"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/horrorlit/post/766826669661159424",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.pnj",
+    "#count"   : 1,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 766826669661159424,
+    "extension": "",
+    "community": {"name": "horrorlit"},
+},
+
+{
+    "#url"     : "https://www.tumblr.com/communities/the-maze-runner-fandom/post/756591703723540480",
+    "#class"   : tumblr.TumblrCommunityPostExtractor,
+    "#auth"    : True,
+    "#pattern" : r"https://\d+\.media\.tumblr\.com/.+\.pnj",
+    "#count"   : 1,
+    "#log"     : "API returned 404; falling back to the public post page",
+
+    "id"       : 756591703723540480,
+    "extension": "",
+    "community": {"name": "the-maze-runner-fandom"},
+},
+
+{
     "#url"     : "http://demo.tumblr.com/",
     "#class"   : tumblr.TumblrUserExtractor,
     "#options" : {"posts": "photo"},
