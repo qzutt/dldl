@@ -136,11 +136,22 @@ class PillowfortUserExtractor(PillowfortExtractor):
     def posts(self):
         url = f"{self.root}/{self.item}/json/"
         params = {"p": 1}
+        subtotal = ""
 
         while True:
-            posts = self.request_json(url, params=params)["posts"]
+            jsondata = self.request_json(url, params=params)
+            posts = jsondata["posts"]
+            total = jsondata["total_count"]
+
+            if subtotal == "":
+                subtotal = total
+
             yield from posts
 
-            if len(posts) < 20:
+            subtotal = total - len(posts)
+
+            if subtotal < 20:
+                return
+            if len(posts) < 1:
                 return
             params["p"] += 1
