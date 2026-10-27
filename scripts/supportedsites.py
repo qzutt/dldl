@@ -70,6 +70,7 @@ CATEGORY_MAP = {
     "e621"           : "e621",
     "e926"           : "e926",
     "e6ai"           : "e6AI",
+    "elitebabes"     : "Elite Babes",
     "erome"          : "EroMe",
     "eporner"        : "EPORNER",
     "everia"         : "Everia.club",

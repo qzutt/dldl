@@ -67,6 +67,7 @@ modules = [
     "discord",
     "dynastyscans",
     "e621",
+    "elitebabes",
     "eporner",
     "erome",
     "everia",
