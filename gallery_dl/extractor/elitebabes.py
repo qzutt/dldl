@@ -61,6 +61,42 @@ class ElitebabesGalleryExtractor(GalleryExtractor, ElitebabesExtractor):
                 self._pagination(page, self._extract_urls))
         ]
 
+    def assets(self, page):
+        url = self._extract_video(page)
+        if not url:
+            return ()
+        # media CDN rejects requests without a Referer
+        return ({
+            "type": "video",
+            "url": url,
+            "_http_headers": {"Referer": self.root + "/"},
+        },)
+
+    @staticmethod
+    def _extract_video(page):
+        video = text.extr(page, 'id="my_video_1"', "</video>")
+        if not video:
+            for candidate in text.extract_iter(
+                    page, "<video ", "</video>"):
+                if "<source " in candidate:
+                    video = candidate
+                    break
+        if not video:
+            return None
+
+        best_url = None
+        best_height = -1
+        for source in text.extract_iter(video, "<source ", ">"):
+            url = text.extr(source, 'src="', '"')
+            if not url:
+                continue
+            url = text.unescape(url)
+            height = text.parse_int(text.extr(source, 'title="', "p"))
+            if height > best_height:
+                best_height = height
+                best_url = url
+        return best_url
+
     @staticmethod
     def _extract_urls(page, fragment=False):
         if not fragment:
@@ -92,9 +128,15 @@ class ElitebabesModelExtractor(ElitebabesExtractor):
     @staticmethod
     def _extract_galleries(page, fragment=False):
         if not fragment:
+            html = page
             page = text.extr(
-                page, '<ul class="list-gallery has-mobile-menu">',
+                html, '<ul class="list-gallery has-mobile-menu">',
                 '<div id="pagination_infinite"')
+            # video listings may lack 'pagination_infinite'
+            if not page:
+                page = text.extr(
+                    html, '<ul class="list-gallery has-mobile-menu">',
+                    '<div class="double')
         return text.re(
-            r'<a href="(https://www\.elitebabes\.com/[^"/]+/)" title="'
-        ).findall(page)
+            r'<a href="(https://www\.elitebabes\.com/[^"/]+/)"'
+        ).findall(page or "")
