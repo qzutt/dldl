@@ -1,0 +1,8 @@
+on: [push]
+jobs:
+  test:
+    runs-on: codeberg-small
+    steps:
+      - run: echo All good!
+      - uses: actions/checkout@v7
+      - run: ls -la
