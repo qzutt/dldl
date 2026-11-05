@@ -1,12 +1,19 @@
-name: Executables
-
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: '0 0 * * *'
+on: [push]
 
 env:
   DATE_FORMAT: "%Y.%m.%d"
+
+name: Executables
+  
+jobs:
+  test:
+    runs-on: codeberg-small
+    steps:
+      - run: echo All good!
+      - uses: actions/checkout@v7
+      - run: ls -la
+
+
 
 jobs:
   build:
