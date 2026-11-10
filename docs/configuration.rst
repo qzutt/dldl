@@ -664,6 +664,7 @@ Description
     * ``ao3``
     * ``aryion``
     * ``atfbooru`` (`* <pw-apikey_>`__)
+    * ``blep`` (`* <pw-apikey_>`__)
     * ``bluesky``
     * ``booruvar`` (`* <pw-apikey_>`__)
     * ``coomer``

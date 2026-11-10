@@ -1431,6 +1431,12 @@ Consider all listed sites to potentially be NSFW.
     <td>Artists, Artist Searches, Favorites, Pools, Popular Images, Posts, Tag Searches</td>
     <td>Supported</td>
 </tr>
+<tr id="blep" title="blep">
+    <td>blep</td>
+    <td>https://blep.art/</td>
+    <td>Artists, Artist Searches, Favorites, Pools, Popular Images, Posts, Tag Searches</td>
+    <td>Supported</td>
+</tr>
 
 <tr id="gelbooru_v01" title="gelbooru_v01">
     <td colspan="4"><strong>Gelbooru Beta 0.1.11</strong></td>
