@@ -14,7 +14,7 @@ name: Executables
 
 jobs:
   test:
-    runs-on: codeberg-small
+    runs-on: codeberg-small, codeberg-tiny-lazy
     steps:
       - run: echo All good!
       - uses: actions/checkout@v7
