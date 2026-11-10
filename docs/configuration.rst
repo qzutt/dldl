@@ -7558,10 +7558,10 @@ Type
     * ``string``
     * ``list`` of ``strings``
 Default
-    ``"timeline"``
+    ``"tweets"``
 Example
-    * ``"avatar,background,media"``
-    * ``["avatar", "background", "media"]``
+    * ``"avatar,background,tweets"``
+    * ``["avatar", "background", "tweets"]``
 Description
     A (comma-separated) list of subcategories to include
     when processing a user profile.
@@ -7569,12 +7569,14 @@ Supported Values
     * ``info``
     * ``avatar``
     * ``background``
-    * ``timeline``
     * ``tweets``
     * ``media``
-    * ``with-replies``
+    * ``photos``
+    * ``videos``
+    * ``replies``
+    * ``reposts``
     * ``highlights``
-    * ``likes``
+    * ``articles``
 Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
@@ -7670,7 +7672,21 @@ Description
     * ``name_changes``
     * ``source``
 Note
-    This requires 2 additional HTTP request per user.
+    This requires 2 additional HTTP requests per user.
+
+
+extractor.twitter.ondemand
+--------------------------
+Type
+    ``string``
+Default
+    ``"/i/jf/"``
+Example
+    * ``"/home"``
+    * ``"/explore"``
+Description
+    Webpage path to load when collecting data during
+    client transaction key initialization.
 
 
 extractor.twitter.pinned
@@ -7821,7 +7837,7 @@ extractor.twitter.search-pagination
 Type
     ``string``
 Default
-    ``"max_id"``
+    ``"cursor"``
 Description
     Selects how to paginate over search results.
 
@@ -7878,26 +7894,6 @@ Default
     ``true``
 Description
     Expand ``Show replies`` stubs.
-
-
-extractor.twitter.timeline.strategy
------------------------------------
-Type
-    ``string``
-Default
-    ``"auto"``
-Description
-    Controls the strategy / tweet source used for timeline URLs
-    (``https://twitter.com/USER/timeline``).
-
-    ``"tweets"``
-        `/tweets <https://twitter.com/USER/tweets>`__ timeline + search
-    ``"media"``
-        `/media <https://twitter.com/USER/media>`__ timeline + search
-    ``"with_replies"``
-        `/with_replies <https://twitter.com/USER/with_replies>`__ timeline + search
-    ``"auto"``
-        ``"tweets"`` or ``"media"``, depending on `retweets <extractor.twitter.retweets_>`__ and `text-tweets <extractor.twitter.text-tweets_>`__ settings
 
 
 extractor.twitter.text-tweets
@@ -9014,10 +9010,21 @@ Description
     regardless of this option.
 
 
+downloader.http.sleep-retries
+-----------------------------
+Type
+    |Duration+|_
+Default
+    `extractor.*.sleep-retries`_
+Description
+    Number of seconds to sleep
+    before `retrying <downloader.*.retries_>`__ the request.
+
+
 downloader.http.sleep-429
 -------------------------
 Type
-    |Duration|_
+    |Duration+|_
 Default
     `extractor.*.sleep-429`_
 Description
