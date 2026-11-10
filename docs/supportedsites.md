@@ -1912,7 +1912,8 @@ Consider all listed sites to potentially be NSFW.
 <tr id="twitter" title="twitter">
     <td>Twitter</td>
     <td>https://x.com/<br>https://twitter.com/</td>
-    <td><span title="https://x.com/USER/photo">Avatars</span> |
+    <td><span title="https://x.com/USER/articles">Articles</span> |
+        <span title="https://x.com/USER/photo">Avatars</span> |
         <span title="https://x.com/USER/header_photo">Backgrounds</span> |
         <span title="https://x.com/i/history">Bookmarks</span> |
         <span title="https://x.com/i/communities">Communities</span> |
@@ -1928,10 +1929,10 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://x.com/i/lists/12345">Lists</span> |
         <span title="https://x.com/i/lists/12345/members">List Members</span> |
         <span title="https://x.com/USER/media">Media Timelines</span> |
-        <span title="https://x.com/notifications">Notifications</span> |
+        <span title="https://x.com/i/timeline">Notifications</span> |
         <span title="https://x.com/USER/status/12345/quotes">Quotes</span> |
+        <span title="https://x.com/USER/reposts">Reposts</span> |
         <span title="https://x.com/search?q=QUERY">Search Results</span> |
-        <span title="https://x.com/USER/timeline">Timelines</span> |
         <span title="https://x.com/USER/status/12345">Tweets</span> |
         <span title="https://x.com/USER">User Profiles</span></td>
     <td><a href="https://codeberg.org/mikf/gallery-dl#cookies">Cookies</a></td>
@@ -2314,6 +2315,30 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://e6ai.net/posts/12345">Posts</span> |
         <span title="https://e6ai.net/posts?tags=TAG">Tag Searches</span></td>
     <td>Supported</td>
+</tr>
+<tr id="blep" title="blep">
+    <td>Blep</td>
+    <td>https://blep.art/</td>
+    <td><span title="https://blep.art/artists/12345">Artists</span> |
+        <span title="https://blep.art/artists?QUERY">Artist Searches</span> |
+        <span title="https://blep.art/favorites">Favorites</span> |
+        <span title="https://blep.art/pools/12345">Pools</span> |
+        <span title="https://blep.art/explore/posts/popular">Popular Images</span> |
+        <span title="https://blep.art/posts/12345">Posts</span> |
+        <span title="https://blep.art/posts?tags=TAG">Tag Searches</span></td>
+    <td></td>
+</tr>
+<tr id="hmofa" title="hmofa">
+    <td>hmofa gallery</td>
+    <td>https://hmofa.gallery/</td>
+    <td><span title="https://hmofa.gallery/artists/12345">Artists</span> |
+        <span title="https://hmofa.gallery/artists?QUERY">Artist Searches</span> |
+        <span title="https://hmofa.gallery/favorites">Favorites</span> |
+        <span title="https://hmofa.gallery/pools/12345">Pools</span> |
+        <span title="https://hmofa.gallery/explore/posts/popular">Popular Images</span> |
+        <span title="https://hmofa.gallery/posts/12345">Posts</span> |
+        <span title="https://hmofa.gallery/posts?tags=TAG">Tag Searches</span></td>
+    <td></td>
 </tr>
 
 <tr id="gelbooru_v01" title="gelbooru_v01">
