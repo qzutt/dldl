@@ -182,28 +182,27 @@ class FacebookExtractor(Extractor):
         return post
 
     def parse_video_page(self, video_page):
+        user = text.extr(
+            video_page,
+            '"video_owner":{"__typename":"User",',
+            '],',
+        ) or text.extr(
+            video_page,
+            '"media":{"__typename":"Video","owner":{"__typename":"User",',
+            '},',
+        )
+
         video = {
             "id": text.extr(
                 video_page, '\\"video_id\\":\\"', '\\"'
             ),
-            "username": self.decode_all(text.extr(
-                video_page, '"actors":[{"__typename":"User","name":"', '","'
-            )),
-            "user_id": text.extr(
-                video_page, '"owner":{"__typename":"User","id":"', '"'
-            ),
             "date": self.parse_timestamp(text.extr(
                 video_page, '\\"publish_time\\":', ','
             )),
-            "type": "video"
+            "username": self.decode_all(text.extr(user, '"name":"', '","')),
+            "user_id": text.extr(user, '"id":"', '"'),
+            "type": "video",
         }
-
-        if not video["username"]:
-            video["username"] = self.decode_all(text.extr(
-                video_page,
-                '"__typename":"User","id":"' + video["user_id"] + '","name":"',
-                '","'
-            ))
 
         first_video_raw = text.extr(
             video_page, '"permalink_url"', '\\/Period>\\u003C\\/MPD>'
@@ -345,13 +344,6 @@ class FacebookExtractor(Extractor):
 
             i += 1
 
-    def _extract_profile(self, profile, set_id=False):
-        if set_id:
-            url = f"{self.root}/{profile}/photos_by"
-        else:
-            url = f"{self.root}/{profile}"
-        return self._extract_profile_page(url)
-
     def _extract_profile_page(self, url):
         for _ in range(self.fallback_retries + 1):
             page = self.request(url).text
@@ -470,7 +462,7 @@ class FacebookSetExtractor(FacebookExtractor):
         r"/(?:(?:media/set|photo)/?\?(?:[^&#]+&)*set=([^&#]+)"
         r"[^/?#]*(?<!&setextract)$"  # set_id
         r"|([^/?#]+/posts/[^?#]+)"   # path aka '/USER/posts/SLUG/ID'
-        r"|photo/\?(?:[^&#]+&)*fbid=([^/?&#]+)&set=([^/?&#]+)&setextract"
+        r"|photo/?\?(?:[^&#]+&)*fbid=([^/?&#]+)&set=([^/?&#]+)&setextract"
         r"|(?:groups/)?(?:[^/?#]+/)?(?:permalink|posts)(?:\.php)?"
         r"(?:/(\d+)|\?\w+=([^/?#]+))"
         r"|events/[^/?#]+/\??post_id=(\d+))"
@@ -513,12 +505,12 @@ class FacebookVideoExtractor(FacebookExtractor):
     """Base class for Facebook Video extractors"""
     subcategory = "video"
     directory_fmt = ("{category}", "{username}", "{subcategory}")
-    pattern = BASE_PATTERN + r"/([^/?#]+/videos/|watch/?\?v=)([^/?&#]+)"
+    pattern = BASE_PATTERN + r"/(reel/|[^/?#]+/videos/|watch/?\?v=)([^/?&#]+)"
     example = "https://www.facebook.com/watch/?v=VIDEO_ID"
 
     def items(self):
         path, video_id = self.groups
-        video_url = f"{self.root}/{path}{video_id}"
+        video_url = f"{self.root}/reel/{video_id}"
         video_page = self.request(video_url).text
 
         video, audio = self.parse_video_page(video_page)
@@ -544,7 +536,8 @@ class FacebookInfoExtractor(FacebookExtractor):
     example = "https://www.facebook.com/USERNAME/info"
 
     def items(self):
-        user = self.cache(self._extract_profile, self.groups[0])
+        url = f"{self.root}/{self.groups[0]}"
+        user = self.cache(self._extract_profile_page, url)
         return iter(((Message.Directory, "", user.copy()),))
 
 
@@ -588,9 +581,11 @@ class FacebookPhotosExtractor(FacebookExtractor):
     example = "https://www.facebook.com/USERNAME/photos"
 
     def items(self):
-        set_id = self.cache(
-            self._extract_profile, self.groups[0], True)["set_id"]
+        url = f"{self.root}/{self.groups[0]}/photos_by"
+        set_id = self.cache(self._extract_profile_page, url).get("set_id")
+
         if not set_id:
+            self.log.warning("Failed to extract profile 'set_id'")
             return iter(())
 
         set_url = f"{self.root}/media/set/?set={set_id}"
@@ -606,7 +601,8 @@ class FacebookAvatarExtractor(FacebookExtractor):
     example = "https://www.facebook.com/USERNAME/avatar"
 
     def items(self):
-        user = self.cache(self._extract_profile, self.groups[0])
+        url = f"{self.root}/{self.groups[0]}/photos_by"
+        user = self.cache(self._extract_profile_page, url)
 
         if avatar_page := user.get("profilePhoto"):
             avatar_page_url = avatar_page["url"]

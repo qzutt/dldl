@@ -3348,6 +3348,17 @@ Description
     * Provides exact ``date`` and ``filesize``
 
 
+extractor.exhentai.mpv
+----------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download image galleries in MPV mode
+    if available and enabled in your account settings.
+
+
 extractor.exhentai.original
 ---------------------------
 Type
@@ -4199,9 +4210,12 @@ Description
 Supported Values
     * ``posts``
     * ``reels``
+    * ``photos``
     * ``tagged``
+    * ``reposts``
     * ``stories``
     * ``highlights``
+    * ``highlights-covers``
     * ``info``
     * ``avatar``
 Note
@@ -4225,11 +4239,7 @@ Type
 Default
     ``false``
 Description
-    Provide extended ``user`` metadata even when referring to a user by ID,
-    e.g. ``instagram.com/id:12345678``.
-Note
-    This metadata is always available when referring to a user by name,
-    e.g. ``instagram.com/USERNAME``.
+    Provide complete post metadata for all ``tagged`` and ``reposts`` results.
 
 
 extractor.instagram.order-files
@@ -4327,28 +4337,6 @@ Description
         Refresh cache entry after ``EXP`` seconds.
     ``false`` | ``"memory"``
         Cache user data in memory
-
-
-extractor.instagram.user-strategy
----------------------------------
-Type
-    * ``string``
-    * ``list`` of ``strings``
-Default
-    ``["search", "web"]``
-Example
-    * ``"web,info,search"``
-    * ``["web", "info", "search"]``
-Description
-    Selects how to retrieve user IDs and profile data.
-
-    ``"search"`` | ``"topsearch"``
-        Use `topsearch` API results
-    ``"info"`` | ``"web_profile_info"``
-        | Use `web_profile_info` API results
-        | (high liklyhood of ``429 Too Many Requests`` errors)
-    ``"web"`` | ``"webpage"``
-        Extract minimal user information from profile webpage
 
 
 extractor.instagram.videos
@@ -5197,6 +5185,20 @@ Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
 
+extractor.nhentai.api-key
+-------------------------
+Type
+    ``string``
+Default
+    ``null``
+Description
+    Your nHentai API key. Required for API endpoints that need account
+    authentication, such as favorites.
+
+    Generate an API key in your
+    `account settings <https://nhentai.net/user/settings#apikeys>`__
+
+
 extractor.nijie.include
 -----------------------
 Type
@@ -5342,6 +5344,23 @@ Description
     by fetching extra data with an additional API request for each post.
 
     Includes ``originalFilename``, ``comments``, ``links``, ``tags``,
+
+
+extractor.onlyhaven.include
+---------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``"user-posts"``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``user-posts`` (alias ``posts``)
+    * ``user-dms`` (alias ``dms``)
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
 
 
 extractor.onlyhaven.metadata
@@ -7539,10 +7558,10 @@ Type
     * ``string``
     * ``list`` of ``strings``
 Default
-    ``"timeline"``
+    ``"tweets"``
 Example
-    * ``"avatar,background,media"``
-    * ``["avatar", "background", "media"]``
+    * ``"avatar,background,tweets"``
+    * ``["avatar", "background", "tweets"]``
 Description
     A (comma-separated) list of subcategories to include
     when processing a user profile.
@@ -7550,12 +7569,14 @@ Supported Values
     * ``info``
     * ``avatar``
     * ``background``
-    * ``timeline``
     * ``tweets``
     * ``media``
-    * ``with-replies``
+    * ``photos``
+    * ``videos``
+    * ``replies``
+    * ``reposts``
     * ``highlights``
-    * ``likes``
+    * ``articles``
 Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
@@ -7651,7 +7672,21 @@ Description
     * ``name_changes``
     * ``source``
 Note
-    This requires 2 additional HTTP request per user.
+    This requires 2 additional HTTP requests per user.
+
+
+extractor.twitter.ondemand
+--------------------------
+Type
+    ``string``
+Default
+    ``"/i/jf/"``
+Example
+    * ``"/home"``
+    * ``"/explore"``
+Description
+    Webpage path to load when collecting data during
+    client transaction key initialization.
 
 
 extractor.twitter.pinned
@@ -7802,7 +7837,7 @@ extractor.twitter.search-pagination
 Type
     ``string``
 Default
-    ``"max_id"``
+    ``"cursor"``
 Description
     Selects how to paginate over search results.
 
@@ -7859,26 +7894,6 @@ Default
     ``true``
 Description
     Expand ``Show replies`` stubs.
-
-
-extractor.twitter.timeline.strategy
------------------------------------
-Type
-    ``string``
-Default
-    ``"auto"``
-Description
-    Controls the strategy / tweet source used for timeline URLs
-    (``https://twitter.com/USER/timeline``).
-
-    ``"tweets"``
-        `/tweets <https://twitter.com/USER/tweets>`__ timeline + search
-    ``"media"``
-        `/media <https://twitter.com/USER/media>`__ timeline + search
-    ``"with_replies"``
-        `/with_replies <https://twitter.com/USER/with_replies>`__ timeline + search
-    ``"auto"``
-        ``"tweets"`` or ``"media"``, depending on `retweets <extractor.twitter.retweets_>`__ and `text-tweets <extractor.twitter.text-tweets_>`__ settings
 
 
 extractor.twitter.text-tweets
@@ -8982,7 +8997,7 @@ downloader.http.retry-codes
 Type
     ``list`` of ``integers``
 Default
-    `extractor.*.retry-codes`_
+    `extractor.*.retry-codes`_ + ``429``
 Description
     Additional `HTTP response status codes <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status>`__
     to retry a download on.
@@ -8995,10 +9010,21 @@ Description
     regardless of this option.
 
 
+downloader.http.sleep-retries
+-----------------------------
+Type
+    |Duration+|_
+Default
+    `extractor.*.sleep-retries`_
+Description
+    Number of seconds to sleep
+    before `retrying <downloader.*.retries_>`__ the request.
+
+
 downloader.http.sleep-429
 -------------------------
 Type
-    |Duration|_
+    |Duration+|_
 Default
     `extractor.*.sleep-429`_
 Description
@@ -10174,13 +10200,29 @@ Type
 Default
     ``"utf-8"``
 Description
-    Name of the encoding used to encode a file's content.
+    Name of the
+    `encoding <https://docs.python.org/3/library/codecs.html#standard-encodings>`__
+    used to encode a file's content.
 
     See the ``encoding`` argument of |open()|_ for further details.
 
 
+metadata.errors
+---------------
+Type
+    ``string``
+Default
+    ``"ignore"``
+Description
+    Name of the
+    `error handler <https://docs.python.org/3/library/codecs.html#error-handlers>`__
+    that specifies how encoding errors are to be handled.
+
+    See the ``errors`` argument of |open()|_ for further details.
+
+
 metadata.newline
------------------
+----------------
 Type
     ``string``
 Default
@@ -10478,7 +10520,7 @@ ugoira.ffmpeg-args
 Type
     ``list`` of ``strings``
 Default
-    ``null``
+    ``["-pix_fmt", "yuv420p"]``
 Example
     ``["-c:v", "libvpx-vp9", "-an", "-b:v", "2M"]``
 Description

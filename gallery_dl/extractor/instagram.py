@@ -16,6 +16,17 @@ import itertools
 BASE_PATTERN = r"(?:https?://)?(?:www\.)?instagram\.com"
 USER_PATTERN = BASE_PATTERN + r"/(?!(?:p|tv|reel|explore|stories)/)([^/?#]+)"
 
+QUERIES = {
+    "PolarisProfilePostsTabContentQuery_connection" : "28544666141895803",
+    "PolarisProfileReelsTabContentQuery_connection" : "29285972954340351",
+    "PolarisProfileTaggedTabContentQuery_connection": "28474042942277898",
+    "PolarisProfileRepostsTabContentRefetchQuery"   : "39686700687609779",
+    "PolarisProfileStoryHighlightsTrayContentQuery" : "26970053832668570",
+    "PolarisStoriesV3ReelPageGalleryQuery"          : "29306733562261201",
+    "PolarisStoriesV3TrayContainerQuery"            : "38657722893875056",
+    "PolarisProfilePageContentQuery"                : "28717443601247930",
+}
+
 
 class InstagramExtractor(Extractor):
     """Base class for instagram extractors"""
@@ -47,7 +58,7 @@ class InstagramExtractor(Extractor):
 
         if not (wd := self.config("wd", False)):
             self.cookies.set("wd", None, domain=self.cookies_domain)
-        elif isinstance(wd, str):
+        elif wd.__class__ is str:
             self.cookies.set("wd", wd, domain=self.cookies_domain)
 
         self.api = InstagramAPI(self)
@@ -78,9 +89,9 @@ class InstagramExtractor(Extractor):
             audio_dash = False
 
         if previews := self.config("previews", False):
-            if isinstance(previews, str):
+            if previews.__class__ is str:
                 previews = previews.split(",")
-            elif not isinstance(previews, (list, tuple)):
+            elif previews.__class__ is not list:
                 previews = {"video", "audio"}
             previews_video = ("video" in previews)
             previews_audio = ("audio" in previews)
@@ -158,6 +169,17 @@ class InstagramExtractor(Extractor):
     def posts(self):
         return ()
 
+    def _posts_expand(self, posts):
+        if self.config("metadata"):
+            for post in posts:
+                yield from self.api.media(post["code"])
+        else:
+            for post in posts:
+                if post.get("product_type") == "feed":
+                    yield post
+                else:
+                    yield from self.api.media(post["code"])
+
     def finalize(self, status):
         if status and self._cursor:
             self.log.info("Use '-o cursor=%s' to continue downloading "
@@ -211,17 +233,18 @@ class InstagramExtractor(Extractor):
     def _parse_post(self, post):
         if "items" in post:  # story or highlight
             items = post["items"]
+            user = post.get("user") or self._user
             reel_type, _, reel_id = str(post["id"]).rpartition(":")
             if reel_type or post.get("reel_type") == "highlight_reel":
                 post_url = f"{self.root}/stories/highlights/{reel_id}/"
                 expires = None
                 reel_type = "highlight"
             else:
-                post_url = f"{self.root}/stories/{post['user']['username']}/"
+                post_url = f"{self.root}/stories/{user.get('username')}/"
                 expires = post["seen"] + 86400
                 reel_type = "story"
             data = {
-                "user"   : post.get("user"),
+                "user"   : user,
                 "expires": self.parse_timestamp(expires),
                 "post_id": reel_id,
                 "post_shortcode": shortcode_from_id(reel_id),
@@ -239,8 +262,9 @@ class InstagramExtractor(Extractor):
                     img.setdefault("width", 0)
                     img.setdefault("height", 0)
                     items.insert(0, {
-                        "pk": f"{reel_id}_cover",
-                        "code": reel_id,
+                        "pk"  : reel_id + "_cover",
+                        "code": shortcode_from_id(reel_id),
+                        "type": "cover",
                         "taken_at": post["seen"],
                         "image_versions2": {"candidates": (img,)}})
 
@@ -272,9 +296,9 @@ class InstagramExtractor(Extractor):
 
             if coauthors := post.get("coauthor_producers"):
                 data["coauthors"] = [
-                    {"id"       : user["pk"],
-                     "username" : user["username"],
-                     "full_name": user["full_name"]}
+                    {"id"       : user.get("pk") or user.get("id"),
+                     "username" : user.get("username"),
+                     "full_name": user.get("full_name")}
                     for user in coauthors
                 ]
 
@@ -284,8 +308,8 @@ class InstagramExtractor(Extractor):
             else:
                 items = (post,)
 
-        owner = post["user"]
-        data["owner_id"] = owner["pk"]
+        owner = post["user"] or {}
+        data["owner_id"] = owner.get("pk")
         data["username"] = owner.get("username")
         data["fullname"] = owner.get("full_name")
         data["post_date"] = data["date"] = self.parse_timestamp(
@@ -301,9 +325,11 @@ class InstagramExtractor(Extractor):
                 continue
 
             if not self._static_video and \
-                    (type_orig := item.get("original_media_type")) and \
-                    type_orig == 1 and type_orig != item.get("media_type"):
-                if item.pop("video_versions", None):
+                    (manifest := item.get("video_dash_manifest")) and \
+                    (framerate := text.extr(manifest, 'frameRate="', '"')):
+                num, _, den = framerate.partition("/")
+                if num == den:
+                    item.pop("video_versions", None)
                     item["original_width"] = image["width"]
                     item["original_height"] = image["height"]
 
@@ -317,8 +343,8 @@ class InstagramExtractor(Extractor):
                     width = width_orig
                     height = height_orig
                 else:
-                    width = video["width"]
-                    height = video["height"]
+                    width = video.get("width") or width_orig
+                    height = video.get("height") or height_orig
 
                 if self._warn_video:
                     self._warn_video = False
@@ -368,6 +394,8 @@ class InstagramExtractor(Extractor):
                 media["expires"] = self.parse_timestamp(item["expiring_at"])
             if "subscription_media_visibility" in item:
                 media["subscription"] = item["subscription_media_visibility"]
+            elif item.get("audience") == "fan_club":
+                media["subscription"] = True
             if "audience" in item:
                 media["audience"] = item["audience"]
 
@@ -511,8 +539,9 @@ class InstagramExtractor(Extractor):
     def _init_cursor(self):
         cursor = self.config("cursor", True)
         if cursor is True:
-            return None
+            cursor = None
         elif not cursor:
+            cursor = None
             self._update_cursor = util.identity
         return cursor
 
@@ -537,6 +566,8 @@ class InstagramExtractor(Extractor):
                 user[key] = user.pop(old)["count"]
             except Exception:
                 user[key] = 0
+
+        return user
 
 
 class InstagramPostExtractor(InstagramExtractor):
@@ -580,10 +611,12 @@ class InstagramUserExtractor(Dispatch, InstagramExtractor):
             (InstagramAvatarExtractor    , base + "avatar/"),
             (InstagramStoriesExtractor   , stories),
             (InstagramHighlightsExtractor, base + "highlights/"),
+            (InstagramHighlightsCoversExtractor, base + "highlights/covers/"),
             (InstagramPostsExtractor     , base + "posts/"),
             (InstagramPhotosExtractor    , base + "photos/"),
             (InstagramReelsExtractor     , base + "reels/"),
             (InstagramTaggedExtractor    , base + "tagged/"),
+            (InstagramRepostsExtractor   , base + "reposts/"),
         ), ("posts",))
 
 
@@ -647,8 +680,17 @@ class InstagramTaggedExtractor(InstagramExtractor):
         }
 
     def posts(self):
-        for post in self.api.user_tagged(self.item):
-            yield from self.api.media(post["code"])
+        return self._posts_expand(self.api.user_tagged(self.item))
+
+
+class InstagramRepostsExtractor(InstagramExtractor):
+    """Extractor for an Instagram user's reposts"""
+    subcategory = "reposts"
+    pattern = USER_PATTERN + r"/reposts"
+    example = "https://www.instagram.com/USER/reposts/"
+
+    def posts(self):
+        return self._posts_expand(self.api.user_reposts(self.item))
 
 
 class InstagramSavedExtractor(InstagramExtractor):
@@ -700,7 +742,7 @@ class InstagramStoriesExtractor(InstagramExtractor):
     subcategory = "stories"
     pattern = (r"(?:https?://)?(?:www\.)?instagram\.com"
                r"/s(?:tories/(?:highlights/(\d+)|([^/?#]+)(?:/(\d+))?)"
-               r"|/(aGlnaGxpZ2h0[^?#]+)(?:\?story_media_id=(\d+))?)")
+               r"|/(aGlnaGxpZ2h0[^/?#]+)(?:\?story_media_id=(\d+))?)")
     example = "https://www.instagram.com/stories/USER/"
 
     def __init__(self, match):
@@ -744,6 +786,20 @@ class InstagramStoriesExtractor(InstagramExtractor):
         return reels
 
 
+class InstagramHighlightsCoversExtractor(InstagramExtractor):
+    """Extractor for an Instagram user's story highlight covers"""
+    subcategory = "highlights-covers"
+    pattern = USER_PATTERN + r"/(?:highlights/)?covers"
+    example = "https://www.instagram.com/USER/highlights/covers/"
+
+    def posts(self):
+        self._highlight_covers = True
+        tray = self.api.highlights_tray(self.item)
+        for hl in tray:
+            hl["items"] = []
+        return tray
+
+
 class InstagramHighlightsExtractor(InstagramExtractor):
     """Extractor for an Instagram user's story highlights"""
     subcategory = "highlights"
@@ -751,7 +807,22 @@ class InstagramHighlightsExtractor(InstagramExtractor):
     example = "https://www.instagram.com/USER/highlights/"
 
     def posts(self):
-        return self.api.highlights_media(self.item)
+        reel_ids = [hl["id"] for hl in self.api.highlights_tray(self.item)]
+
+        if order := self.config("order-posts"):
+            if order in {"desc", "reverse"}:
+                reel_ids.reverse()
+            elif order in {"id", "id_asc"}:
+                reel_ids.sort(key=lambda r: int(r[10:]))
+            elif order == "id_desc":
+                reel_ids.sort(key=lambda r: int(r[10:]), reverse=True)
+            elif order != "asc":
+                self.log.warning("Unknown posts order '%s'", order)
+
+        chunk_size = 5
+        for offset in range(0, len(reel_ids), chunk_size):
+            yield from self.api.reels_media(
+                reel_ids[offset : offset+chunk_size])
 
 
 class InstagramFollowersExtractor(InstagramExtractor):
@@ -814,24 +885,17 @@ class InstagramAvatarExtractor(InstagramExtractor):
     example = "https://www.instagram.com/USER/avatar/"
 
     def posts(self):
-        if self._logged_in:
-            user_id = self.api.user(self.item, check_private=False)["id"]
-            user = self.api.user_by_id(user_id)
-            avatar = (user.get("hd_profile_pic_url_info") or
-                      user["hd_profile_pic_versions"][-1])
-        else:
-            user = self.item
-            if user.startswith("id:"):
-                user = self.api.user_by_id(user[3:])
-            else:
-                user = self.api.user_by_screen_name(user)
-                user["pk"] = user["id"]
-            url = user.get("profile_pic_url_hd") or user["profile_pic_url"]
-            avatar = {"url": url, "width": 0, "height": 0}
+        user = self.api.user(self.item, check_private=False)
+        avatar = (user.get("hd_profile_pic_url_info") or
+                  user["hd_profile_pic_versions"][-1])
+        avatar.setdefault("width", 0)
+        avatar.setdefault("height", 0)
 
         if pk := user.get("profile_pic_id"):
             pk = pk.partition("_")[0]
             code = shortcode_from_id(pk)
+        elif pk := text.rextr(avatar["url"], "/", "_n."):
+            code = pk
         else:
             pk = code = "avatar:" + str(user["pk"])
 
@@ -858,52 +922,14 @@ class InstagramAPI():
         else:
             self._user_cache_mem = False
             self._user_cache_exp = (text.parse_int(_cache.partition(":")[2])
-                                    if isinstance(_cache, str) else 0)
-
-        if strategy := self.extractor.config("user-strategy"):
-            if isinstance(strategy, str):
-                strategy = strategy.split(",")
-            self._strategy_uid = strategy
-        else:
-            self._strategy_uid = ("search", "web")
-
-    def highlights_media(self, handle, chunk_size=5):
-        reel_ids = [hl["id"] for hl in self.highlights_tray(handle)]
-
-        if order := self.extractor.config("order-posts"):
-            if order in {"desc", "reverse"}:
-                reel_ids.reverse()
-            elif order in {"id", "id_asc"}:
-                reel_ids.sort(key=lambda r: int(r[10:]))
-            elif order == "id_desc":
-                reel_ids.sort(key=lambda r: int(r[10:]), reverse=True)
-            elif order != "asc":
-                self.extractor.log.warning("Unknown posts order '%s'", order)
-
-        for offset in range(0, len(reel_ids), chunk_size):
-            yield from self.reels_media(
-                reel_ids[offset : offset+chunk_size])
+                                    if _cache.__class__ is str else 0)
 
     def highlights_tray(self, handle):
-        user = self.user(handle)
-        variables = {"user_id": str(user["id"])}
+        variables = {"user_id": str(self.user(handle)["id"])}
 
-        return self._pagination_graphql(
-            "PolarisProfileStoryHighlightsTrayContentQuery",
-            "highlights",
-            "",
-            "26970053832668570",
-            variables)
-
-    def highlights_tray_legacy(self, user_id):
-        endpoint = f"/v1/highlights/{user_id}/highlights_tray/"
-        return self._call(endpoint)["tray"]
-
-    def media(self, shortcode):
-        if len(shortcode) > 28:
-            shortcode = shortcode[:-28]
-        endpoint = f"/v1/media/{id_from_shortcode(shortcode)}/info/"
-        return self._pagination(endpoint)
+        result = self._call_graphql(
+            "PolarisProfileStoryHighlightsTrayContentQuery", variables)
+        return [edge["node"] for edge in result["highlights"]["edges"]]
 
     def reels_media(self, reel_ids):
         variables = {
@@ -911,28 +937,34 @@ class InstagramAPI():
             "reel_ids"       : reel_ids,
             "first": 3,
             "last" : 2,
-            "__relay_internal__pv__"
-            "PolarisCommunityNoteStoriesLabelEnabledrelayprovider": True,
         }
 
         return self._pagination_graphql(
-            "PolarisStoriesV3HighlightsPageQuery",
-            "xdt_api__v1__feed__reels_media__connection",
-            "",
-            "28325328583775973",
-            variables)
-
-    def reels_media_legacy(self, reel_ids):
-        endpoint = "/v1/feed/reels_media/"
-        params = {"reel_ids": reel_ids}
-        try:
-            return self._call(endpoint, params=params)["reels_media"]
-        except KeyError:
-            raise self.exc.AuthRequired("authenticated cookies")
+            "PolarisStoriesV3ReelPageGalleryQuery", variables,
+            "xdt_api__v1__feed__reels_media__connection")
 
     def reels_tray(self):
-        endpoint = "/v1/feed/reels_tray/"
-        return self._call(endpoint)["tray"]
+        variables = {
+            "data": {
+                "is_following_feed": False,
+                "reason": "web_home",
+            },
+            "suggestedUsersData": {
+                "max_id": "",
+                "max_number_to_display": 0,
+                "module": "stories_tray",
+                "paginate": False,
+            },
+        }
+        return self._call_graphql(
+            "PolarisStoriesV3TrayContainerQuery", variables,
+        )["xdt_api__v1__feed__reels_tray"]["tray"]
+
+    def media(self, shortcode):
+        if len(shortcode) > 28:
+            shortcode = shortcode[:-28]
+        endpoint = f"/v1/media/{id_from_shortcode(shortcode)}/info/"
+        return self._pagination(endpoint)
 
     def tags_media(self, tag):
         for section in self.tags_sections(tag):
@@ -956,50 +988,20 @@ class InstagramAPI():
             _exp=self._user_cache_exp, _mem=self._user_cache_mem)
 
     def _user_by_id_impl(self, user_id):
-        endpoint = f"/v1/users/{user_id}/info/"
+        variables = {
+            "enable_integrity_filters": True,
+            "id"                      : user_id,
+        }
+
         try:
-            return self._call(endpoint, notfound="user")["user"]
-        except self.extractor.exc.ControlException:
+            return self._call_graphql(
+                "PolarisProfilePageContentQuery", variables, notfound="user",
+            )["user"]
+        except self.exc.ControlException:
             raise
-        except Exception:
+        except Exception as exc:
+            self.extractor.log.traceback(exc)
             raise self.exc.NotFoundError("user")
-
-    def user_by_name(self, username):
-        return self.extractor.cache(
-            self._user_by_name_impl, username,
-            _exp=self._user_cache_exp, _mem=self._user_cache_mem)
-
-    def _user_by_name_impl(self, username):
-        endpoint = "/v1/users/web_profile_info/"
-        params = {"username": username}
-        try:
-            return self._call(
-                endpoint, params=params, notfound="user")["data"]["user"]
-        except self.extractor.exc.ControlException:
-            raise
-        except Exception:
-            raise self.exc.NotFoundError("user")
-
-    def user_by_search(self, username):
-        return self.extractor.cache(
-            self._user_by_search_impl, username,
-            _exp=self._user_cache_exp, _mem=self._user_cache_mem)
-
-    def _user_by_search_impl(self, username):
-        url = "https://www.instagram.com/web/search/topsearch/"
-        params = {"query": username}
-
-        name = username.lower()
-        try:
-            for result in self._call(url, params=params)["users"]:
-                user = result["user"]
-                if user["username"].lower() == name:
-                    return user
-        except self.extractor.exc.ControlException:
-            raise
-        except Exception:
-            pass
-        raise self.exc.NotFoundError("user")
 
     def user_by_web(self, username):
         return self.extractor.cache(
@@ -1007,63 +1009,35 @@ class InstagramAPI():
             _exp=self._user_cache_exp, _mem=self._user_cache_mem)
 
     def _user_by_web_impl(self, username):
-        url = "https://www.instagram.com/" + username
-
         try:
-            headers = {
-                "Accept": "text/html,application/xhtml+xml,"
-                          "application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.5",
-                "Accept-Encoding": "gzip, deflate, br, zstd",
-                "Alt-Used": "www.instagram.com",
-                "Connection": "keep-alive",
-                "Sec-Fetch-Dest": "document",
-                "Sec-Fetch-Mode": "navigate",
-                "Sec-Fetch-Site": "none",
-                "Priority": "u=0, i",
-            }
-            page = self.extractor.request(url, headers=headers).text
-            user = {}
+            page = self.extractor.cache(self._webpage, "/" + username)
             if user_id := text.extr(page, '"profile_id":"', '"'):
-                user["id"] = user_id
-            if username := text.extr(page, '"username":"', '"'):
-                user["username"] = username
-        except Exception:
-            pass
-        if user:
-            return user
+                username = text.extr(page, '"params":{"username":"', '"')
+                return {"id": user_id, "username": username}
+        except self.exc.ControlException:
+            raise
+        except Exception as exc:
+            self.extractor.log.traceback(exc)
+        self.extractor.log.debug("Server response:\n%s", page)
         raise self.exc.NotFoundError("user")
 
-    def user_by_screen_name(self, screen_name):
-        for strategy in self._strategy_uid:
-            try:
-                if strategy in {"search", "topsearch"}:
-                    return self.user_by_search(screen_name)
-                elif strategy in {"info", "web_profile_info", "api"}:
-                    return self.user_by_name(screen_name)
-                elif strategy in {"web", "webpage"}:
-                    return self.user_by_web(screen_name)
-                else:
-                    self.extractor.log.warning("Invalid strategy %r", strategy)
-            except Exception:
-                self.extractor.log.debug("Failed to get user via %r", strategy)
-        raise self.exc.NotFoundError("user")
+    def user(self, handle, check_private=True):
+        if handle.startswith("id:"):
+            user_id = handle[3:]
+        else:
+            user = self.user_by_web(handle)
+            user_id = self.extractor._assign_user(user)["id"]
+        user = self.user_by_id(user_id)
 
-    def user(self, screen_name, check_private=True):
-        if screen_name.startswith("id:"):
-            self.extractor._user = user = self.user_by_id(screen_name[3:])
-            return user
+        if check_private and user.get("is_private"):
+            fs = user.get("friendship_status")
+            if fs and not fs.get("following", True) or \
+                    not user.get("followed_by_viewer", True):
+                name = user["username"]
+                s = "" if name.endswith("s") else "s"
+                self.extractor.log.warning("%s'%s posts are private", name, s)
 
-        user = self.user_by_screen_name(screen_name)
-        if check_private and user.get("is_private") and (
-                not user.get("followed_by_viewer", True) or
-                not user.get("friendship_status", {}).get("following", True)):
-            name = user["username"]
-            s = "" if name.endswith("s") else "s"
-            self.extractor.log.warning("%s'%s posts are private", name, s)
-
-        self.extractor._assign_user(user)
-        return user
+        return self.extractor._assign_user(user)
 
     def user_collection(self, collection_id):
         endpoint = f"/v1/feed/collection/{collection_id}/posts/"
@@ -1071,43 +1045,33 @@ class InstagramAPI():
         return self._pagination(endpoint, params, media=True)
 
     def user_feed(self, handle):
-        username = self.user(handle)["username"]
-
         variables = {
-            "after" : None,
-            "before": None,
-            "data": {
+            "after"   : None,
+            "before"  : None,
+            "data"    : {
                 "count": 12,
                 "include_reel_media_seen_timestamp": True,
                 "include_relationship_info": True,
                 "latest_besties_reel_media": True,
                 "latest_reel_media": True,
             },
-            "first": 12,
+            "first"   : 12,
             "include_multi_captions": True,
-            "last": None,
-            "username": username,
+            "last"    : None,
+            "username": self.user(handle)["username"],
             "__relay_internal__pv__"
-            "PolarisMultiCaptionCarouselEnabledrelayprovider": True,
-            "__relay_internal__pv__"
-            "PolarisShortDramaEnabledrelayprovider": False,
-            "__relay_internal__pv__"
-            "PolarisReelsRecoDebugOverlayEnabledrelayprovider": False,
+            "PolarisSEOIsCrawlerrelayprovider": False,
         }
 
         return self._pagination_graphql(
-            "PolarisProfilePostsTabContentQuery_connection",
-            "xdt_api__v1__feed__user_timeline_graphql_connection",
-            "",
-            "28975909992013618",
-            variables)
+            "PolarisProfilePostsTabContentQuery_connection", variables,
+            "xdt_api__v1__feed__user_timeline_graphql_connection")
 
     def user_reels(self, handle):
-        user = self.user(handle)
-        user_id = str(user["id"])
+        user_id = str(self.user(handle)["id"])
 
         variables = {
-            "after": "",
+            "after": None,
             "data" : {
                 "include_feed_video": True,
                 "page_size": 12,
@@ -1115,16 +1079,35 @@ class InstagramAPI():
             },
             "first": 12,
             "id": user_id,
-            "__relay_internal__pv__"
-            "PolarisShortDramaEnabledrelayprovider": False,
         }
 
         return self._pagination_graphql(
-            "PolarisProfileReelsTabContentQuery_connection",
-            "fetch__XDTUserDict",
-            "reels",
-            "28647575511547745",
-            variables)
+            "PolarisProfileReelsTabContentQuery_connection", variables,
+            "fetch__XDTUserDict", "/reels")
+
+    def user_reposts(self, handle):
+        variables = {
+            "max_id": None,
+            "id"    : str(self.user(handle)["id"]),
+        }
+
+        return self._pagination_graphql(
+            "PolarisProfileRepostsTabContentRefetchQuery", variables,
+            "fetch__XDTUserDict", "/reposts")
+
+    def user_tagged(self, handle):
+        variables = {
+            "after"  : None,
+            "before" : None,
+            "count"  : 12,
+            "first"  : 12,
+            "last"   : None,
+            "user_id": str(self.user(handle)["id"]),
+        }
+
+        return self._pagination_graphql(
+            "PolarisProfileTaggedTabContentQuery_connection", variables,
+            "xdt_api__v1__usertags__user_id__feed_connection", "/tagged")
 
     def user_followers(self, user_id):
         endpoint = f"/v1/friendships/{user_id}/followers/"
@@ -1140,30 +1123,6 @@ class InstagramAPI():
         endpoint = "/v1/feed/saved/posts/"
         params = {"count": 50}
         return self._pagination(endpoint, params, media=True)
-
-    def user_tagged(self, handle):
-        variables = {
-            "after"  : None,
-            "before" : None,
-            "count"  : 12,
-            "first"  : 12,
-            "last"   : None,
-            "user_id": str(self.user(handle)["id"]),
-            "__relay_internal__pv__"
-            "PolarisShortDramaEnabledrelayprovider": True,
-        }
-
-        return self._pagination_graphql(
-            "PolarisProfileTaggedTabContentQuery_connection",
-            "xdt_api__v1__usertags__user_id__feed_connection",
-            "tagged",
-            "28412176455057653",
-            variables)
-
-    def user_tagged_legacy(self, user_id):
-        endpoint = f"/v1/usertags/{user_id}/feed/"
-        params = {"count": 20}
-        return self._pagination(endpoint, params)
 
     def _extract_fb_tokens(self, path):
         extr = self.extractor
@@ -1188,35 +1147,137 @@ class InstagramAPI():
         extr.log.debug("Found 'lsd=%s' & 'fb_dtsg=%s'", lsd, dtsg)
         return lsd, dtsg
 
-    def _extract_docid(self, path, opname):
+    def _extract_opname_info(self, opname, path):
         extr = self.extractor
-        if doc_id := extr.config("doc-id"):
-            extr.log.debug("Using 'config' doc_id value")
-            return doc_id
+        extr.log.debug("Collecting GraphQL parameters")
 
-        extr.log.debug("Extracting '%s' doc_id value", opname)
-        needle = opname + "_instagramRelayOperation"
-        doc_id = ""
-        for path in util.unique(text.extract_iter(
-                extr.cache(self._webpage, path),
-                'href="https://static.cdninstagram.com/rsrc.php/', '"')):
-            if not path.endswith(".js"):
+        opname_map = {}
+        params_map = {}
+        base = "https://static.cdninstagram.com/rsrc.php/"
+        opnames = "|".join(QUERIES)
+        docids_pattern = text.re(
+            rf'__d\("({opnames})_instagramRelayOperation",\[\],'
+            rf'\(function\([^)]+\).+?\bexports="([^"]+)')
+        params_pattern = text.re(
+            rf'__d\("({opnames})(?:\.graphql|\$Parameters)",\[([^\]]+)\]')
+
+        for href in util.unique(text.extract_iter(
+                extr.cache(self._webpage, path), 'href="' + base, '"')):
+            if not href.endswith(".js"):
                 continue
-            url = "https://static.cdninstagram.com/rsrc.php/" + path
+            url = base + text.unescape(href)
             script = extr.request(url, interval=False).text
-            if (pos := script.find(needle)) < 0:
-                continue
-            if match := text.re(
-                    r'exports\s*=\s*["\']?(\d{10,20})').search(
-                    script, pos, pos+1000):
-                doc_id = match[1]
-                break
-        extr.log.debug("Found 'doc_id=%s'", doc_id)
-        return doc_id
+            for name, docid in docids_pattern.findall(script):
+                opname_map[name] = docid
+            for name, params in params_pattern.findall(script):
+                if not params_map.get(name):
+                    params_map[name] = [
+                        param[1:-15] for param in params.split(",")
+                        if param.endswith('.relayprovider"')]
+
+        for name, docid in opname_map.items():
+            opname_map[name] = info = (docid, params_map.get(name))
+            extr.cache_update(self._extract_opname_info, name, info,
+                              _exp=86400, _mem=False)
+
+        return opname_map[opname]
 
     def _webpage(self, path):
+        headers = {
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,"
+                      "image/avif,image/webp,image/apng,*/*;q=0.8,"
+                      "application/signed-exchange;v=b3;q=0.7",
+            "Sec-Fetch-Site": "none",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-User": "?1",
+            "Sec-Fetch-Dest": "document",
+        }
         extr = self.extractor
-        return extr.request(f"{extr.root}{path}/", interval=False).text
+        return extr.request(f"{extr.root}{path}/", headers=headers,
+                            interval=False).text
+
+    def _prepare_graphql(self, opname, variables, fieldname=None, path=""):
+        extr = self.extractor
+        root = extr.root
+
+        if extr._user:
+            path = f"/{extr._user['username']}{path}"
+        elif path:
+            path = "/instagram" + path
+
+        fb_lsd, fb_dtsg = self._extract_fb_tokens(path)
+        docid, params = extr.cache(self._extract_opname_info, opname, path,
+                                   _exp=86400, _mem=False)
+        if params:
+            for param in params:
+                name = f"__relay_internal__pv__{param}relayprovider"
+                value = (param != "PolarisSEOIsCrawler")
+                variables.setdefault(name, value)
+
+        headers = {
+            "Accept"            : "*/*",
+            "Content-Type"      : "application/x-www-form-urlencoded",
+            "X-FB-Friendly-Name": opname,
+            "X-CSRFToken"       : extr.csrf_token,
+            "X-IG-App-ID"       : "936619743392459",
+            "X-IG-Max-Touch-Points": "0",
+            "X-Root-Field-Name" : fieldname,
+            "X-FB-LSD"          : fb_lsd,
+            "X-ASBD-ID"         : "359341",
+            "Origin"            : root,
+            "Alt-Used"          : root[8:],
+            "Connection"        : "keep-alive",
+            "Referer"           : f"{root}{path}/",
+            "Cookie"            : None,
+            "Sec-Fetch-Dest"    : "empty",
+            "Sec-Fetch-Mode"    : "cors",
+            "Sec-Fetch-Site"    : "same-site",
+        }
+        body = {
+            "av"    : "17841415137994167",
+            "__d"   : "www",
+            "__user": "0",
+            "__a"   : "1",
+            "__req" : "0",
+            "__hs"  : "20731.HYP%3Ainstagram_web_pkg.2.1...0",
+            "dpr"   : "1",
+            "__ccg" : "EXCELLENT",
+            "__rev" : "1049285836",
+            "__hsi" : "7693193318680449885",
+            "__comet_req": "7",
+            "fb_dtsg"  : fb_dtsg,
+            "jazoest"  : "26461",
+            "lsd"      : fb_lsd,
+            "fb_api_caller_class": "RelayModern",
+            "fb_api_req_friendly_name": opname,
+            "server_timestamps": "true",
+            "variables": util.json_dumps(variables),
+            "doc_id"   : docid or QUERIES[opname],
+        }
+
+        return headers, body
+
+    def _load_graphql(self, result, fieldname=None):
+        if (pos := result.find("{")) > 0:
+            # remove 'for (;;);' guard
+            result = result[pos:]
+
+        try:
+            data = util.json_loads(result)
+            return (data["data"] if fieldname is None else
+                    data["data"][fieldname])
+        except ValueError as exc:
+            msg = f"Failed to load API data ({exc.__class__.__name__}: {exc})"
+        except Exception:
+            if err := data.get("errors"):
+                msg = f'"{err[0]["message"]}"'
+            elif err := data.get("errorDescription"):
+                msg = f'"{data.get("errorSummary")} - {err}"'
+            else:
+                msg = "Failed to load API data"
+
+        self.extractor.log.debug("Server response:\n%s", result)
+        raise self.exc.AbortExtraction(msg)
 
     def _call(self, endpoint, **kwargs):
         extr = self.extractor
@@ -1236,6 +1297,18 @@ class InstagramAPI():
         }
         return extr.request_json(url, **kwargs)
 
+    def _call_graphql(self, opname, variables, **kwargs):
+        extr = self.extractor
+
+        kwargs["method"] = "POST"
+        kwargs["headers"], body = self._prepare_graphql(opname, variables)
+        kwargs["data"] = body
+
+        extr.log.debug("%s (%s)", opname, body["doc_id"])
+        extr.log.debug(body["variables"])
+        result = extr.request(extr.root + "/api/graphql", **kwargs).text
+        return self._load_graphql(result)
+
     def _pagination(self, endpoint, params=None, media=False):
         if params is None:
             params = {}
@@ -1254,21 +1327,6 @@ class InstagramAPI():
             if not data.get("more_available"):
                 return extr._update_cursor(None)
             params["max_id"] = extr._update_cursor(data["next_max_id"])
-
-    def _pagination_post(self, endpoint, params):
-        extr = self.extractor
-        params["max_id"] = extr._init_cursor()
-
-        while True:
-            data = self._call(endpoint, method="POST", data=params)
-
-            for item in data["items"]:
-                yield item["media"]
-
-            info = data["paging_info"]
-            if not info.get("more_available"):
-                return extr._update_cursor(None)
-            params["max_id"] = extr._update_cursor(info["max_id"])
 
     def _pagination_sections(self, endpoint, params):
         extr = self.extractor
@@ -1298,99 +1356,53 @@ class InstagramAPI():
                 return extr._update_cursor(None)
             params["max_id"] = extr._update_cursor(next_max_id)
 
-    def _pagination_graphql(self, opname, fieldname, path, doc_id, variables):
+    def _pagination_graphql(self, opname, variables, fieldname, path=""):
         extr = self.extractor
-        root = extr.root
-        url = root + "/graphql/query"
+        url = extr.root + "/graphql/query"
 
-        if extr._user:
-            name = extr._user["username"]
-            path = f"/{name}/{path}" if path else ("/" + name)
+        if "max_id" in variables:
+            variables["max_id"] = extr._init_cursor()
+        else:
+            variables["after"] = extr._init_cursor()
+        headers, body = self._prepare_graphql(
+            opname, variables, fieldname, path)
 
-        fb_lsd, fb_dtsg = self._extract_fb_tokens(path)
-        doc_id = extr.cache(self._extract_docid, path, opname,
-                            _key=1, _exp=86400, _mem=False) or doc_id
-
-        headers = {
-            "Accept": "*/*",
-            "Content-Type": "application/x-www-form-urlencoded",
-            "X-FB-Friendly-Name": opname,
-            "X-CSRFToken": None,
-            "X-IG-App-ID": "936619743392459",
-            "X-IG-Max-Touch-Points": "0",
-            "X-BLOKS-VERSION-ID": "62077fc559de123afe03ebeb18194a88"
-                                  "ba5d4e6874d9a07873752f3792adb8a0",
-            "X-Root-Field-Name": fieldname,
-            "X-FB-LSD": fb_lsd,
-            "X-ASBD-ID": "359341",
-            "Origin" : root,
-            "Alt-Used": root[8:],
-            "Connection": "keep-alive",
-            "Referer": f"{root}{path}/",
-            "Cookie": None,
-            "Sec-Fetch-Dest": "empty",
-            "Sec-Fetch-Mode": "cors",
-            "Sec-Fetch-Site": "same-site",
-        }
-        body = {
-            "av"    : "17841415137994167",
-            "__d"   : "www",
-            "__user": "0",
-            "__a"   : "1",
-            "__req" : "0",
-            "__hs"  : "20706.HYP%3Ainstagram_web_pkg.2.1...0",
-            "dpr"   : "1",
-            "__ccg" : "EXCELLENT",
-            "__rev" : "1047183312",
-            #  "__s"   : "...",
-            "__hsi" : "7683797502103314933",
-            #  "__dyn" : "...",
-            #  "__csr" : "...",
-            #  "__hsdp": "...",
-            #  "__hblp": "...",
-            #  "__sjsp": "...",
-            "__comet_req": "7",
-            "fb_dtsg"  : fb_dtsg,
-            "jazoest"  : "26461",
-            "lsd"      : fb_lsd,
-            #  "__spin_r" : "1047183312",
-            #  "__spin_b" : "trunk",
-            #  "__spin_t" : "1789023518",
-            "__crn"    : "comet.igweb.PolarisProfilePostsTabRoute",
-            "fb_api_caller_class": "RelayModern",
-            "fb_api_req_friendly_name": opname,
-            "server_timestamps": "true",
-            "variables": None,
-            "doc_id"   : doc_id,
-        }
-
-        variables["after"] = extr._init_cursor()
         while True:
+            extr.log.debug("%s (%s)", opname, body["doc_id"])
+            extr.log.debug(body["variables"])
             headers["X-CSRFToken"] = extr.csrf_token
-            body["variables"] = util.json_dumps(variables)
-            response = extr.request(
-                url, method="POST", headers=headers, data=body)
+            result = extr.request(
+                url, method="POST", headers=headers, data=body).text
+            data = self._load_graphql(result, fieldname)
 
-            try:
-                data = util.json_loads(response.text)["data"][fieldname]
-            except (ValueError, KeyError):
-                break
+            if "max_id" in variables:
+                data = data["user_reposts_timeline"]
 
-            if "edges" not in data:
-                for value in data.values():
-                    if isinstance(value, dict) and "edges" in value:
-                        data = value
-                        break
-                else:
+                for item in data["repost_grid_items"]:
+                    yield item["media"]
+
+                if not data.get("repost_more_available"):
                     break
+                variables["max_id"] = extr._update_cursor(
+                    data["repost_next_max_id"])
+            else:
+                if "edges" not in data:
+                    for value in data.values():
+                        if value.__class__ is dict and "edges" in value:
+                            data = value
+                            break
+                    else:
+                        break
 
-            for edge in data["edges"]:
-                yield edge["node"]
+                for edge in data["edges"]:
+                    yield edge["node"]
 
-            info = data.get("page_info")
-            if not info or not info.get("has_next_page"):
-                break
-            variables["after"] = extr._update_cursor(info["end_cursor"])
+                info = data.get("page_info")
+                if not info or not info.get("has_next_page"):
+                    break
+                variables["after"] = extr._update_cursor(info["end_cursor"])
+
+            body["variables"] = util.json_dumps(variables)
 
 
 def id_from_shortcode(shortcode):
