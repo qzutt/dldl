@@ -47,6 +47,7 @@ PACKAGES = [
     "gallery_dl.extractor.utils",
     "gallery_dl.downloader",
     "gallery_dl.postprocessor",
+    "gallery_dl.x",
 ]
 
 DESCRIPTION = ("Command-line program to download image galleries and "

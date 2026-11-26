@@ -912,6 +912,35 @@ def import_file(path):
     else:
         return __import__(name.replace("-", "_"))
 
+from . import x as extension_module
+loaded_packages = {}
+
+def import_package(path, submodules):
+    """Creates a dedicated package for the given directory and imports the given submodules from it"""
+    import importlib
+    import importlib.util
+    path = expand_path(path)
+    path = path.rstrip("\\/" if WINDOWS else "/")
+
+    package = loaded_packages.get(path)
+
+    if package is None:
+        name = os.path.basename(path).replace("-", "_").replace(".", "_")
+        suffix = os.urandom(16).hex()
+
+        name = f"{name}_{suffix}"
+        qualified_name = f"{extension_module.__name__}.{name}"
+
+        spec = importlib.machinery.ModuleSpec(qualified_name, loader=None, is_package=True)
+        spec.submodule_search_locations = [path]
+
+        package = importlib.util.module_from_spec(spec)
+        sys.modules[qualified_name] = package
+        setattr(extension_module, name, package)
+        loaded_packages[path] = package
+
+    return [importlib.import_module(f"{package.__name__}.{submodule}") for submodule in submodules]
+
 
 def build_selection_func(value, min=0.0, conv=float):
     if not value:

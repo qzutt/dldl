@@ -334,6 +334,14 @@ Entries:
                     except Exception as exc:
                         log.warning("Unable to load modules from %s (%s: %s)",
                                     path, exc.__class__.__name__, exc)
+                elif source.__class__ is dict and source.get("kind", "plain") == "package":
+                    path = source["from"]
+                    submodules = source["import"]
+
+                    try:
+                        modules.append(util.import_package(path, submodules))
+                    except Exception as exc:
+                        log.warning("Unable to load submodules [%s] from namespace package %s (%s: %s)", submodules, path, exc.__class__.__name__, exc)
                 elif source.__class__ is dict:
                     path = util.expand_path(source["from"])
                     files = source["import"]

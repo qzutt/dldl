@@ -11213,10 +11213,23 @@ Description
 
         ``from``
             | A |Path|_ to the directory the modules are located in.
-            | This directory will be available on the module search path (``sys.path``) during import.
         ``ìmport``
             | A ``list`` of ``strings`` of filenames to import.
             | The names must be given without ``.py`` extension.
+
+        The following keys are optional:
+
+        ``kind``
+            | A ``string`` that controls how the directory is imported:
+            |    ``"package"``
+            |      The directory indicated by ``from`` will be treated as an independent, namespaced python package
+            |      and will be assigned a randomized name under the ``gallery_dl.x`` module.
+            |      Features depending on packages, such as relative imports, will function as expected.
+            |
+            |    ``"plain"`` (default)
+            |      The referenced files are imported as-is, placing them directly into the global module namespace (``sys.modules``).
+            |      Certain features, like relative imports, may not function if the imported files exist outside the gallery-dl package.
+            |      The ``from`` directory will be available on the module search path (``sys.path``) during import time.
     ``null``
         Internal extractors defined in
         `extractor/__init__.py <https://codeberg.org/mikf/gallery-dl/src/tag/v1.32.0/gallery_dl/extractor/__init__.py#L12>`__
