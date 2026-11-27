@@ -246,10 +246,13 @@ class ImagetwistImageExtractor(ImagehostImageExtractor):
         return self.request(self.page_url).cookies
 
     def get_info(self, page):
-        url     , pos = text.extract(page, '<img src="', '"')
-        if url and url.startswith("/imgs/"):
+        if 'class="it-missing' in page:
             self.not_found()
-        filename, pos = text.extract(page, ' alt="', '"', pos)
+        extr = text.extract_from(page)
+        url = extr('<img src="', '"')
+        if url and url.startswith("/imgs/"):
+            url = extr('<img src="', '"')
+        filename = extr(' alt="', '"')
         return url, filename
 
 
