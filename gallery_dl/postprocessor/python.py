@@ -21,9 +21,18 @@ class PythonPP(PostProcessor):
         if mode == "eval" or not mode and options.get("expression"):
             self.function = util.compile_expression(options["expression"])
         else:
-            spec = options["function"]
-            module_name, _, function_name = spec.rpartition(":")
-            module = util.import_file(module_name)
+            package = options.get("package")
+            module_name = options.get("module")
+            function_name = options["function"]
+            if not module_name and function_name.contains(":"):
+                module_name, _, function_name = function_name.rpartition(":")
+            if not module_name:
+                raise ValueError("Missing module name to import")
+
+            if package is not None:
+                module = util.import_package(package, [module_name])[0]
+            else:
+                module = util.import_file(module_name)
             self.function = getattr(module, function_name)
 
             args = options.get("args")

@@ -501,8 +501,20 @@ Starting a format string with `\f<Type> ` allows to set a different format strin
     <td>Path or name of a Python module
         followed by the name of one of its functions.
         This function gets called with the current metadata dict as
-        argument and should return a string.</td>
+        argument and should return a string.<br>
+        If module is a path then a <a href="/docs/configuration.html#plain-import">plain import</a> is performed.</td>
     <td><code>\fM my_module:generate_text</code></td>
+</tr>
+<tr>
+    <td align="center"><code>P</code></td>
+    <td>
+        Path to a python package from which to import the given module
+        and function.
+        This function gets called with the current metadata dict as
+        its sole argument and should return a string.<br>
+        This formatter always performs a <a href="/docs/configuration.html#package-import">package import</a>.
+    </td>
+    <td nowrap><code>\fP package_path:my_module:generate_text</code></td>
 </tr>
 </tbody>
 </table>

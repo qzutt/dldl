@@ -265,6 +265,17 @@ class ModuleFormatter():
         module = util.import_file(module_name)
         self.format_map = getattr(module, function_name)
 
+class PackageFormatter():
+    """Generate text by calling a function in an external package"""
+
+    def __init__(self, function_spec, default=NONE, fmt=None):
+        parts = function_spec.split(":")
+        if len(parts) != 3:
+            raise ValueError(f"Package format string must have 3 parts but got {len(parts)}: {function_spec}")
+        path, module_name, func = parts
+        module = util.import_package(path, [module_name])[0]
+        self.format_map = getattr(module, func)
+
 
 class TemplateFormatter(StringFormatter):
     """Read format_string from file"""
@@ -590,6 +601,7 @@ _FORMATTERS = {
     "F" : FStringFormatter,
     "J" : JinjaFormatter,
     "M" : ModuleFormatter,
+    "P" : PackageFormatter,
     "S" : StringFormatter,
     "T" : TemplateFormatter,
     "TF": TemplateFStringFormatter,

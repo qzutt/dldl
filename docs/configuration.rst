@@ -26,6 +26,7 @@ Contents
 5) `Miscellaneous Options`_
 6) `API Tokens & IDs`_
 7) `Custom Types`_
+8) `External Imports`_
 
 
 
@@ -10752,19 +10753,51 @@ Note
     Only used with `"mode": "eval" <python.mode_>`__
 
 
+python.package
+---------------
+Type
+    |Path|_
+Example
+    ``~/gallery-dl/utils``
+Description
+    A |Path|_ to a directory that contains a set of python
+    files that should be available to import.
+
+    When present the postprocessor will perform a `package import`_.
+
+
+python.module
+-------------
+Type
+    * ``string``
+    * |Module|_ (if `python.package`_ is not set)
+Example
+    ``my_module``
+Description
+    The name of the module that `python.function`_ is defined in.
+
+    If `python.package`_ is set then the module name will be
+    imported from the specified package.
+
+    If `python.package`_ is not set then this key may optionally
+    be a |Path|_ as defined by |Module|_. In this case the postprocessor
+    will import the file with a `plain import`_.
+
+
 python.function
 ---------------
 Type
     ``string``
 Example
+    * ``generate_text``
     * ``"my_module:generate_text"``
     * ``"~/.local/share/gdl_utils.py:resize"``
 Description
-    The Python function to call.
+    The name of the Python function to call.
 
-    | This function is specified as ``<module>:<function name>``, where
-    | ``<module>`` is a |Module|_ and
-      ``<function name>`` is the name of the function in that module.
+    If `python.module`_ is not set then the function can be specified
+    as ``<module>:<function>``, where ``<module>`` will be used
+    as the value of `python.module`_.
 
     It gets called with the current metadata dict as argument.
 
@@ -11222,14 +11255,11 @@ Description
         ``kind``
             | A ``string`` that controls how the directory is imported:
             |    ``"package"``
-            |      The directory indicated by ``from`` will be treated as an independent, namespaced python package
-            |      and will be assigned a randomized name under the ``gallery_dl.x`` module.
-            |      Features depending on packages, such as relative imports, will function as expected.
+            |      Performs a `package import`_ using the directory indicated by ``from`` as the package.
             |
             |    ``"plain"`` (default)
-            |      The referenced files are imported as-is, placing them directly into the global module namespace (``sys.modules``).
-            |      Certain features, like relative imports, may not function if the imported files exist outside the gallery-dl package.
-            |      The ``from`` directory will be available on the module search path (``sys.path``) during import time.
+            |      Performs a `plain import`_ of each referenced file.
+
     ``null``
         Internal extractors defined in
         `extractor/__init__.py <https://codeberg.org/mikf/gallery-dl/src/tag/v1.32.0/gallery_dl/extractor/__init__.py#L12>`__
@@ -12197,6 +12227,56 @@ Reference
     * `docs/formatting <formatting_>`__
     * https://docs.python.org/3/library/string.html#formatstrings
     * https://docs.python.org/3/library/string.html#formatspec
+
+
+
+External Imports
+================
+
+
+Gallery-dl is capable of importing external python files to extend it with custom functionality.
+Each external import requires at minimum a directory and one or more modules to import from that directory.
+
+How exactly the import is performed depends on the type of import being performed.
+
+Package Import
+---------------
+In a packaged import the directory will be treated as an independent, namespaced python package.
+
+A parent module representing this directory will be created with a randomized name and placed under the ``gallery_dl.x`` module.
+
+Each module is then imported from this parent module as if by ``import gallery_dl.x.<parent>.<module>``.
+
+Attempting to use the same package path multiple times will reuse the existing parent module.
+
+Caveats with package imports:
+    * The package module will only be reused if the exact same path is used. Importing the same file with two different package roots
+      will result in two copies of the module being created. Each copy obtains a separate memory space and items such as variable
+      assignments will not be shared between them. This has the same effect as
+      `deleting a module from the cache and reimporting it <https://docs.python.org/3/reference/import.html#the-module-cache>`_.
+
+      Instead the same package path should always be used and importing from a subdirectory should be performed using the submodule syntax (``subpackage.module``).
+
+
+Plain Import
+------------
+In a plain import the modules are imported as-is without performing any namespacing.
+
+The directory is made available on the module search path (``sys.path``) during import time.
+
+Each module is then imported as if by ``import <module>``.
+
+After all required modules are imported the directory is removed from the module search path.
+
+A plain import can also be performed using only a file path. In this case the directory is set to the files parent directory.
+
+Caveats with plain imports:
+    * Relative imports cannot be used because external files do not have a known parent package.
+    * | Relative files have to be imported using the non-relative syntax (``import util`` instead of ``from . import util``).
+      | If a file shares the same name as a module in the python environment, the latter becomes impossible to import.
+    * Lazy imports may fail because the directory is removed from the module search path after the inital import has finished.
+    * The imported modules are placed into the module cache (``sys.modules``) using only their filenames. If two files share the same name only one will actually be imported.
+
 
 .. _formatting: formatting.md
 
