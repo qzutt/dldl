@@ -38,6 +38,22 @@ class DanbooruExtractor(BaseExtractor):
             self.log.debug("Using HTTP Basic Auth for account '%s'", username)
             self.session.auth = util.HTTPBasicAuth(username, api_key)
 
+            # remove session cookie when API key is present
+            # https://github.com/danbooru/danbooru/commit/ebc1ee6b46d6b34ddbcbca223f58699a939a3f6c
+
+            if self.cookies:
+                host = self.root[self.root.find("://")+3:]
+                host = host.partition(":")[0].lower()
+                for cookie in list(self.cookies):
+                    if cookie.name == "_danbooru2_session" and (
+                        host == (domain := cookie.domain.lstrip(".")) or
+                        host.endswith("." + domain)
+                    ):
+                        self.cookies.clear(
+                            cookie.domain,
+                            cookie.path,
+                            cookie.name)
+
     def import_blacklist(self):
         return self.request_json(
             self.root + "/profile.json")["blacklisted_tags"].splitlines()
@@ -60,15 +76,6 @@ class DanbooruExtractor(BaseExtractor):
             elif includes.__class__ is not str:
                 includes = "artist_commentary,children,notes,parent,uploader"
             self.includes = includes + ",id"
-
-        # remove session cookie when API key is present
-        # https://github.com/danbooru/danbooru/commit/ebc1ee6b46d6b34ddbcbca223f58699a939a3f6c
-        if self.session.auth and self.cookies:
-            try:
-                self.cookies.clear(self.root[self.root.find("://")+3:],
-                                   "/", "_danbooru2_session")
-            except KeyError:
-                pass
 
         data = self.metadata()
         for post in self.posts():
