@@ -26,8 +26,9 @@ class GelbooruBase():
         if "s" not in params:
             params["s"] = "post"
 
-        params["api_key"] = self.api_key
-        params["user_id"] = self.user_id
+        if self.api_key is not None:
+            params["api_key"] = self.api_key
+            params["user_id"] = self.user_id
 
         url = self.root + "/index.php?page=dapi&q=index&json=1"
         try:
@@ -49,7 +50,7 @@ class GelbooruBase():
                 self.log.debug("%s", data)
             return []
 
-        if not isinstance(posts, list):
+        if posts.__class__ is not list:
             return (posts,)
         return posts
 

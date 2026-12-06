@@ -55,6 +55,7 @@ CATEGORY_MAP = {
     "bunkr"          : "BUNKR",
     "celebforum"     : "celebforum",
     "cfake"          : "Celebrity Fakes",
+    "cgcosplay"      : "CG Cosplay",
     "cien"           : "Ci-en",
     "cohost"         : "cohost!",
     "comedywildlifephoto": "Comedy Wildlife Photography Awards",
@@ -79,6 +80,7 @@ CATEGORY_MAP = {
     "fanbox"         : "pixivFANBOX",
     "fappic"         : "Fappic.com",
     "fashionnova"    : "Fashion Nova",
+    "fastpic"        : "FastPic",
     "fikfap"         : "FikFap",
     "filester"       : "filester.me",
     "fitnakedgirls"  : "FitNakedGirls",
@@ -109,6 +111,7 @@ CATEGORY_MAP = {
     "hentaizap"      : "HentaiZap",
     "hiperdex"       : "HiperDEX",
     "hitomi"         : "Hitomi.la",
+    "hmofa"          : "hmofa gallery",
     "horne"          : "horne",
     "idolcomplex"    : "Idol Complex",
     "illusioncardsbooru": "Illusion Game Cards",
@@ -190,6 +193,7 @@ CATEGORY_MAP = {
     "pixhost"        : "PiXhost",
     "pixiv"          : "[pixiv]",
     "pixiv-novel"    : "[pixiv] Novels",
+    "porngifpic"     : "PornGifPic",
     "pornimage"      : "Porn Image",
     "pornpics"       : "PornPics.com",
     "pornreactor"    : "PornReactor",
@@ -243,6 +247,7 @@ CATEGORY_MAP = {
     "tumblrgallery"  : "TumblrGallery",
     "turboimagehost" : "TurboImageHost.com",
     "turbo"          : "turbo.cr",
+    "tw6"            : "JAEGER SIXTH",
     "vanillarock"    : "もえぴりあ",
     "vanlifetrader"  : "Vanlife Trader",
     "vidyart2"       : "/v/idyart2",
@@ -290,6 +295,7 @@ SUBCATEGORY_MAP = {
     "tweets" : "",
     "user"   : "User Profiles",
     "watch"  : "Watches",
+    "dm"             : "DMs",
     "direct-messages": "DMs",
     "direct-link"    : "Direct Links",
     "following"      : "Followed Users",
@@ -435,7 +441,8 @@ SUBCATEGORY_MAP = {
         "nuita" : "Nuita History",
     },
     "onlyhaven": {
-        "posts": "Post Listings",
+        "posts"   : "Post Listings",
+        "user-dms": "User DMs",
     },
     "pawchive": {
         "posts": "Post Listings",
@@ -608,6 +615,11 @@ URL_MAP = {
     "hatenablog": (
         "https://hatena.blog/",
     ),
+    "idolcomplex": (
+        "https://www.idolcomplex.com/",
+        "https://idol.sankakucomplex.com/",
+        "https://iapi.sankakucomplex.com/",
+    ),
     "iwara": (
         "https://www.iwara.tv/",
         "https://www.iwara.ai/",
@@ -615,6 +627,12 @@ URL_MAP = {
     "joyreactor": (
         "https://joyreactor.com/",
         "https://joyreactor.cc/",
+    ),
+    "kagane": (
+        "https://kagane.si/",
+        "https://kagane.cx/",
+        "https://kagane.moe/",
+        "https://kagane.net/",
     ),
     "konachan": (
         "https://konachan.com/",
@@ -627,6 +645,10 @@ URL_MAP = {
     "mgrenders": (
         "https://a.mg-renders.net/",
         "https://h.mg-renders.net/",
+    ),
+    "picazor": (
+        "https://picazor.com/",
+        "https://picazor.one/",
     ),
     "sankaku": (
         "https://sankaku.app/",
@@ -764,7 +786,7 @@ def subcategory_text(bc, c, sc):
         scm = SUBCATEGORY_MAP[c]
         if sc in scm:
             txt = scm[sc]
-            if not isinstance(txt, str):
+            if txt.__class__ is not str:
                 txt = " | ".join(txt)
             return txt
 
@@ -772,7 +794,7 @@ def subcategory_text(bc, c, sc):
         scm = SUBCATEGORY_MAP[bc]
         if sc in scm:
             txt = scm[sc]
-            if not isinstance(txt, str):
+            if txt.__class__ is not str:
                 txt = " | ".join(txt)
             return txt
 
@@ -926,7 +948,7 @@ def generate_row(category, extractors, domain):
     row.append(f"    <td>{category_text(category)}</td>")
 
     # URLs
-    if isinstance(domain, str):
+    if domain.__class__ is str:
         row.append(f"    <td>{domain}</td>")
     else:
         row.append(f"    <td>{'<br>'.join(domain)}</td>")

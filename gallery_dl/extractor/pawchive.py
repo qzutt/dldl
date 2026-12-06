@@ -53,10 +53,10 @@ class PawchiveExtractor(Extractor):
         self.api = PawchiveAPI(self)
         self._find_inline = text.re(
             r'src="(?:https?://(?:pawchive\.(?:pw|st)))?(/inline/[^"]+'
-            r'|/[0-9a-f]{2}/[0-9a-f]{2}/[0-9a-f]{64}\.[^"]+)').findall
+            r'|/[0-9a-f]{2,4}/[0-9a-f]{2}/[0-9a-f]{64}\.[^"]+)').findall
 
     def items(self):
-        find_hash = text.re(r"/[0-9a-f]{2}/[0-9a-f]{2}/([0-9a-f]{64})").match
+        find_hash = text.re(r"/[0-9a-f]{2,4}/[0-9a-f]{2}/([0-9a-f]{64})").match
         generators = self._build_file_generators(self.config("files"))
         archives = True if self.config("archives") else False
         archives_type = dict if self.config("archives-format") in {
@@ -70,9 +70,9 @@ class PawchiveExtractor(Extractor):
         exts_thmb = util.EXTS_IMAGE
 
         if duplicates := self.config("duplicates"):
-            if isinstance(duplicates, str):
+            if duplicates.__class__ is str:
                 duplicates = set(duplicates.split(","))
-            elif isinstance(duplicates, (list, tuple)):
+            elif duplicates.__class__ is list:
                 duplicates = set(duplicates)
             else:
                 duplicates = {"file", "attachment", "inline"}
@@ -127,12 +127,12 @@ class PawchiveExtractor(Extractor):
             if comments:
                 post["comments"] = cmts = self.api.creator_post_comments(
                     service, creator_id, post["id"])
-                if not isinstance(cmts, list):
+                if cmts.__class__ is not list:
                     self.log.debug("%s/%s: %s", creator_id, post["id"], cmts)
                     post["comments"] = ()
 
             if tags := post.get("tags"):
-                if isinstance(tags, str):
+                if tags.__class__ is str:
                     post["tags"] = tags[1:-1].replace('"', '').split(",")
             else:
                 post["tags"] = ()
@@ -161,7 +161,8 @@ class PawchiveExtractor(Extractor):
                 if "url" in file:
                     pass
                 elif path[0] == "/":
-                    file["url"] = f"{self.root_dl}/data{path}"
+                    root = file.get("server") or self.root_dl
+                    file["url"] = f"{root}/data{path}"
                 else:
                     file["url"] = path
 
@@ -254,23 +255,21 @@ class PawchiveExtractor(Extractor):
         if not file or "path" not in file:
             return ()
         file["type"] = "file"
-        if file.get("deferred"):
-            self._extract_deferred(post, file)
+        self._extract_deferred(post, file)
         return (file,)
 
     def _extract_attachments(self, post):
         for file in post["attachments"]:
             file["type"] = "attachment"
-            if file.get("deferred"):
-                self._extract_deferred(post, file)
+            self._extract_deferred(post, file)
         return post["attachments"]
 
     def _extract_deferred(self, post, file):
         if not self.deferred:
             if file.get("temp_url"):
-                post["deferred"] = True
+                post["deferred"] = file["deferred"] = True
         elif url := file.get("temp_url"):
-            post["deferred"] = True
+            post["deferred"] = file["deferred"] = True
             if text.ext_from_url(url) == "m3u8":
                 file["url"] = "ytdl:" + url
                 file["_ytdl_manifest"] = "hls"
@@ -279,10 +278,10 @@ class PawchiveExtractor(Extractor):
                 file["url"] = url
             if "path" not in file:
                 file["path"] = url
-        else:
+        elif file.get("deferred"):
             file["deferred"] = False
             self.log.debug("%s: Missing 'deferred' file link (%s)",
-                           post["id"], file["name"])
+                           post["id"], file.get("name") or file.get("path"))
 
     def _extract_inline(self, post):
         for path in self._find_inline(post.get("content") or ""):
@@ -299,7 +298,7 @@ class PawchiveExtractor(Extractor):
             "attachments": self._extract_attachments,
             "inline"     : self._extract_inline,
         }
-        if isinstance(filetypes, str):
+        if filetypes.__class__ is str:
             filetypes = filetypes.split(",")
         return [genmap[ft] for ft in filetypes]
 

@@ -38,7 +38,7 @@ class PathFormat():
         try:
             if filename_fmt is None:
                 filename_fmt = extractor.filename_fmt
-            elif isinstance(filename_fmt, dict):
+            elif filename_fmt.__class__ is dict:
                 self.filename_conditions = [
                     (util.compile_filter(expr),
                      formatter.parse(fmt, kwdefault).format_map)
@@ -55,7 +55,7 @@ class PathFormat():
         try:
             if directory_fmt is None:
                 directory_fmt = extractor.directory_fmt
-            elif isinstance(directory_fmt, dict):
+            elif directory_fmt.__class__ is dict:
                 self.directory_conditions = [
                     (util.compile_filter(expr), [
                         formatter.parse(fmt, kwdefault).format_map
@@ -118,7 +118,18 @@ class PathFormat():
         elif strip == "windows":
             strip = ". "
         self.strip = strip
+
         self.sub = sub if (sub := config("path-sub")) else None
+        if sublist := config("path-subl"):
+            if sub is not None:
+                sublist = {**sub, **sublist}
+        elif sublist is None:
+            sublist = {".": "․", "..": "․․"}
+            if sub is not None:
+                sublist.update(sub)
+        else:
+            sublist = sub
+        self.sublist = sublist
 
         if WINDOWS:
             self.extended = config("path-extended", True)
@@ -130,7 +141,7 @@ class PathFormat():
             if basedir is None:
                 basedir = self.clean_path(f".{os.sep}gallery-dl{os.sep}")
             elif basedir:
-                if isinstance(basedir, dict):
+                if basedir.__class__ is dict:
                     self.basedirectory_conditions = conds = []
                     for expr, bdir in basedir.items():
                         if not expr:
@@ -292,12 +303,14 @@ class PathFormat():
 
             segments = []
             sub = self.sub
+            sublist = self.sublist
             strip = self.strip
+            dots = {".", ".."}
             for fmt in formatters:
                 segment = fmt(kwdict)
                 if segment.__class__ is str:
                     segment = segment.strip()
-                    if strip and segment not in {".", ".."}:
+                    if strip and segment not in dots:
                         segment = segment.rstrip(strip)
                     if sub is not None and segment in sub:
                         segment = sub[segment]
@@ -306,10 +319,10 @@ class PathFormat():
                 else:  # assume list
                     for segment in segment:
                         segment = segment.strip()
-                        if strip and segment not in {".", ".."}:
+                        if strip and segment not in dots:
                             segment = segment.rstrip(strip)
-                        if sub is not None and segment in sub:
-                            segment = sub[segment]
+                        if segment in sublist:
+                            segment = sublist[segment]
                         if segment:
                             segments.append(self.clean_segment(segment))
             return segments
@@ -368,7 +381,7 @@ class PathFormat():
             self.build_path()
 
         if part_directory is not None:
-            if isinstance(part_directory, list):
+            if part_directory.__class__ is list:
                 for condition, part_directory in part_directory:
                     if condition(self.kwdict):
                         break
@@ -449,7 +462,7 @@ def _build_convertfunc(func, conv):
 def _build_cleanfunc(chars, repl, conv=None):
     if not chars:
         func = util.identity
-    elif isinstance(chars, dict):
+    elif chars.__class__ is dict:
         if 0 not in chars:
             chars = _process_repl_dict(chars)
             chars[0] = None

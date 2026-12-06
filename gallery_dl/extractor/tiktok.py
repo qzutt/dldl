@@ -46,7 +46,7 @@ class TiktokExtractor(Extractor):
         self.subtitle_langs = None
 
         if self.subtitles and self.subtitles != "all":
-            if self.subtitles is True or not isinstance(self.subtitles, str):
+            if self.subtitles is True or self.subtitles.__class__ is not str:
                 self.subtitles = "ASR"
 
             known_sources = {"ASR", "MT", "LC"}
@@ -267,8 +267,8 @@ class TiktokExtractor(Extractor):
         # set cookie values
         domain = self.cookies_domain
         expires = int(time.time()) + 5
-        c["d"] = util.b64encode(str(idx).encode())
-        v = util.b64encode(util.json_dumps(c).encode())
+        c["d"] = util.b64rencode(str(idx).encode()).decode()
+        v = util.b64rencode(util.json_dumps(c).encode()).decode()
         self.cookies.set(wci, v, domain=domain, expires=expires)
         if rs:
             self.cookies.set(rci, rs, domain=domain, expires=expires)
@@ -331,10 +331,12 @@ class TiktokExtractor(Extractor):
         # This will include URLs pointing to the best quality videos.
         if "bitrateInfo" in video:
             bitrate_info = video["bitrateInfo"]
-            if not isinstance(bitrate_info, list):
+            if bitrate_info.__class__ is not list:
                 bitrate_info = [bitrate_info]
             bitrate_urls = {}
             for video_info in bitrate_info:
+                if video_info.get("Format", "").lower() == "dash":
+                    continue
                 play_addr = video_info["PlayAddr"]
                 width = text.parse_int(play_addr.get("Width"))
                 height = text.parse_int(play_addr.get("Height"))
@@ -943,7 +945,8 @@ class TiktokTimeCursor(TiktokPaginationCursor):
             elif not self.reverse and (new_cursor < self.cursor or no_cursor):
                 new_cursor = self.fallback_cursor(data)
         elif no_cursor:
-            raise self.exc.ExtractionError("Could not extract next cursor")
+            raise TiktokExtractor.exc.ExtractionError(
+                "Could not extract next cursor")
         self.cursor = new_cursor
         return not data.get(self.has_more_key, False)
 
@@ -1081,10 +1084,9 @@ class TiktokPaginationRequest:
                                                  set(incoming_items.keys()))
                     self.items.update(incoming_items)
                     if cursor:
-                        final_page_reached = cursor.next_page(data,
-                                                              final_parameters)
-                        exit_early = self.exit_early(extractor, url)
-                        if exit_early or final_page_reached:
+                        if self.exit_early(extractor, url):
+                            return True
+                        if cursor.next_page(data, final_parameters):
                             return True
                         # Continue to next page and reset tries counter.
                         break
@@ -1272,7 +1274,7 @@ class TiktokPaginationRequest:
             extractor.log.warning("%s: TikTok API keeps sending the same "
                                   "page. Taking measures to avoid an infinite "
                                   "loop", url)
-            raise self.exc.ExtractionError(
+            raise extractor.exc.ExtractionError(
                 "TikTok API keeps sending the same page")
 
 
@@ -1284,8 +1286,8 @@ class TiktokItemListRequest(TiktokPaginationRequest):
         self.exit_early_due_to_no_items = False
 
     def extract_items(self, data):
-        if "itemList" not in data:
-            if not data.get("hasMorePrevious", data.get("hasMore", False)):
+        if not data.get("itemList"):
+            if not self.items:
                 self.exit_early_due_to_no_items = True
             return {}
         return {item["id"]: item for item in data["itemList"]}
@@ -1516,6 +1518,8 @@ class TiktokStoryBatchItemListRequest(TiktokItemListRequest):
             return items
         for userStories in data["batchStoryItemLists"]:
             items.update(super().extract_items(userStories))
+        if items:
+            self.exit_early_due_to_no_items = False
         return items
 
 

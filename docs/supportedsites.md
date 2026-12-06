@@ -69,7 +69,7 @@ Consider all listed sites to potentially be NSFW.
 <tr id="8muses" title="8muses">
     <td>8muses</td>
     <td>https://comics.8muses.com/</td>
-    <td><span title="https://comics.8muses.com/comics/album/PATH/TITLE">Albums</span></td>
+    <td><span title="https://comics.8muses.com/porn/album/PATH/TITLE">Albums</span></td>
     <td></td>
 </tr>
 <tr id="myportfolio" title="myportfolio">
@@ -300,6 +300,12 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://files.catbox.moe/NAME.EXT">Files</span></td>
     <td></td>
 </tr>
+<tr id="cgcosplay" title="cgcosplay">
+    <td>CG Cosplay</td>
+    <td>https://cgcosplay.org/</td>
+    <td><span title="https://cgcosplay.org/12345/">Posts</span></td>
+    <td></td>
+</tr>
 <tr id="naver-chzzk" title="naver-chzzk">
     <td>CHZZK</td>
     <td>https://chzzk.naver.com/</td>
@@ -443,7 +449,7 @@ Consider all listed sites to potentially be NSFW.
     <td><span title="https://www.deviantart.com/USER/avatar/">Avatars</span> |
         <span title="https://www.deviantart.com/USER/banner/">Backgrounds</span> |
         <span title="https://www.deviantart.com/USER/favourites/12345/TITLE">Collections</span> |
-        <span title="https://www.deviantart.com/UsER/art/TITLE-12345">Deviations</span> |
+        <span title="https://www.deviantart.com/USER/art/TITLE-12345">Deviations</span> |
         <span title="https://www.deviantart.com/USER/favourites/">Favorites</span> |
         <span title="https://www.deviantart.com/USER/gallery/12345/TITLE">Folders</span> |
         <span title="https://www.deviantart.com/USER/about#watching">Followed Users</span> |
@@ -579,6 +585,13 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://fapello.com/MODEL/12345/">Posts</span></td>
     <td></td>
 </tr>
+<tr id="febri" title="febri">
+    <td>Febri</td>
+    <td>https://febri.jp/</td>
+    <td><span title="https://febri.jp/topics/TITLE/">Articles</span> |
+        <span title="https://febri.jp/topics/">Topics</span></td>
+    <td></td>
+</tr>
 <tr id="fikfap" title="fikfap">
     <td>FikFap</td>
     <td>https://fikfap.com/</td>
@@ -703,7 +716,8 @@ Consider all listed sites to potentially be NSFW.
     <td>GoonBox</td>
     <td>https://goonbox.cr/</td>
     <td><span title="https://goonbox.cr/a/ID">Albums</span> |
-        <span title="https://goonbox.cr/img/ID">individual Images</span></td>
+        <span title="https://goonbox.cr/img/ID">individual Images</span> |
+        <span title="https://goonbox.cr/u/USER">User Profiles</span></td>
     <td></td>
 </tr>
 <tr id="harvardlawnuremberg" title="harvardlawnuremberg">
@@ -746,8 +760,8 @@ Consider all listed sites to potentially be NSFW.
 <tr id="hentai2read" title="hentai2read">
     <td>Hentai2Read</td>
     <td>https://hentai2read.com/</td>
-    <td><span title="https://hentai2read.com/TITLE/1/">Chapters</span> |
-        <span title="https://hentai2read.com/TITLE/">Manga</span></td>
+    <td><span title="https://hentai2read.com/reader/12345-TITLE/12345">Chapters</span> |
+        <span title="https://hentai2read.com/original/12345-TITLE/">Manga</span></td>
     <td></td>
 </tr>
 <tr id="hentaihand" title="hentaihand">
@@ -760,8 +774,8 @@ Consider all listed sites to potentially be NSFW.
 <tr id="hentaihere" title="hentaihere">
     <td>HentaiHere</td>
     <td>https://hentaihere.com/</td>
-    <td><span title="https://hentaihere.com/m/S12345/1/1/">Chapters</span> |
-        <span title="https://hentaihere.com/m/S12345">Manga</span></td>
+    <td><span title="https://hentaihere.com/reader/12345-TITLE/12345">Chapters</span> |
+        <span title="https://hentaihere.com/original/12345-TITLE">Manga</span></td>
     <td></td>
 </tr>
 <tr id="hentainexus" title="hentainexus">
@@ -799,7 +813,7 @@ Consider all listed sites to potentially be NSFW.
 </tr>
 <tr id="idolcomplex" title="idolcomplex">
     <td>Idol Complex</td>
-    <td>https://www.idolcomplex.com/</td>
+    <td>https://www.idolcomplex.com/<br>https://idol.sankakucomplex.com/<br>https://iapi.sankakucomplex.com/</td>
     <td><span title="https://www.idolcomplex.com/en/pools/0123456789abcdef">Pools</span> |
         <span title="https://www.idolcomplex.com/en/posts/0123456789abcdef">Posts</span> |
         <span title="https://www.idolcomplex.com/en/posts?tags=TAGS">Tag Searches</span></td>
@@ -914,10 +928,12 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://www.instagram.com/USER/followers/">Followers</span> |
         <span title="https://www.instagram.com/USER/following/">Followed Users</span> |
         <span title="https://www.instagram.com/USER/highlights/">Highlights</span> |
+        <span title="https://www.instagram.com/USER/highlights/covers/">Highlights Covers</span> |
         <span title="https://www.instagram.com/USER/info/">User Profile Information</span> |
         <span title="https://www.instagram.com/USER/photos/">Photos</span> |
         <span title="https://www.instagram.com/p/abcdefg/">Posts</span> |
         <span title="https://www.instagram.com/USER/reels/">Reels</span> |
+        <span title="https://www.instagram.com/USER/reposts/">Reposts</span> |
         <span title="https://www.instagram.com/USER/saved/">Saved Posts</span> |
         <span title="https://www.instagram.com/stories/USER/">Stories</span> |
         <span title="https://www.instagram.com/stories/me/">Stories Home Tray</span> |
@@ -964,6 +980,14 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://www.iwara.tv/video/ID">Videos</span></td>
     <td>Supported</td>
 </tr>
+<tr id="tw6" title="tw6">
+    <td>JAEGER SIXTH</td>
+    <td>https://tw6.jp/</td>
+    <td><span title="https://tw6.jp/gallery/?id=12345">Posts</span> |
+        <span title="https://tw6.jp/gallery/search?word=QUERY">Search Results</span> |
+        <span title="https://tw6.jp/gallery/master/?master_id=12345">User Profiles</span></td>
+    <td></td>
+</tr>
 <tr id="joyreactor" title="joyreactor">
     <td>JoyReactor</td>
     <td>https://joyreactor.com/<br>https://joyreactor.cc/</td>
@@ -975,9 +999,9 @@ Consider all listed sites to potentially be NSFW.
 </tr>
 <tr id="kagane" title="kagane">
     <td>Kagane</td>
-    <td>https://kagane.to/</td>
-    <td><span title="https://kagane.to/series/MANGA_ID/reader/CHAPTER_ID">Chapters</span> |
-        <span title="https://kagane.to/series/MANGA_ID">Manga</span></td>
+    <td>https://kagane.si/<br>https://kagane.cx/<br>https://kagane.moe/<br>https://kagane.net/</td>
+    <td><span title="https://kagane.si/series/MANGA_ID/reader/CHAPTER_ID">Chapters</span> |
+        <span title="https://kagane.si/series/MANGA_ID">Manga</span></td>
     <td></td>
 </tr>
 <tr id="kaliscan" title="kaliscan">
@@ -1259,7 +1283,7 @@ Consider all listed sites to potentially be NSFW.
 <tr id="nhentai" title="nhentai">
     <td>nhentai</td>
     <td>https://nhentai.net/</td>
-    <td><span title="https://nhentai.net/favorites/">Favorites</span> |
+    <td><span title="https://nhentai.net/user/favorites/">Favorites</span> |
         <span title="https://nhentai.net/g/12345/">Galleries</span> |
         <span title="https://nhentai.net/search/?q=QUERY">Search Results</span> |
         <span title="https://nhentai.net/tag/TAG/">Tag Searches</span></td>
@@ -1304,9 +1328,12 @@ Consider all listed sites to potentially be NSFW.
 <tr id="onlyhaven" title="onlyhaven">
     <td>OnlyHaven</td>
     <td>https://cum.st/</td>
-    <td><span title="https://cum.st/creators/SERVICE/12345/post/12345">Posts</span> |
+    <td><span title="https://cum.st/creators/SERVICE/12345/dm/12345">DMs</span> |
+        <span title="https://cum.st/creators/SERVICE/12345/post/12345">Posts</span> |
         <span title="https://cum.st/posts">Post Listings</span> |
-        <span title="https://cum.st/creators/SERVICE/12345">User Profiles</span></td>
+        <span title="https://cum.st/creators/SERVICE/12345">User Profiles</span> |
+        <span title="https://cum.st/creators/SERVICE/12345?tab=dms">User DMs</span> |
+        <span title="https://cum.st/creators/SERVICE/12345?tab=posts">User Posts</span></td>
     <td></td>
 </tr>
 <tr id="patreon" title="patreon">
@@ -1359,7 +1386,7 @@ Consider all listed sites to potentially be NSFW.
 </tr>
 <tr id="picazor" title="picazor">
     <td>Picazor</td>
-    <td>https://picazor.com/</td>
+    <td>https://picazor.com/<br>https://picazor.one/</td>
     <td><span title="https://picazor.com/en/USERNAME">User Profiles</span></td>
     <td></td>
 </tr>
@@ -1474,6 +1501,16 @@ Consider all listed sites to potentially be NSFW.
     <td><span title="http://www.poringa.net/posts/imagenes/12345/TITLE.html">Posts Images</span> |
         <span title="http://www.poringa.net/buscar/?q=QUERY">Search Results</span> |
         <span title="http://www.poringa.net/USER">User Profiles</span></td>
+    <td></td>
+</tr>
+<tr id="porngifpic" title="porngifpic">
+    <td>PornGifPic</td>
+    <td>https://www.porngifpic.com/</td>
+    <td><span title="https://www.porngifpic.com/board/TITLE-0123456789abcdef01234567">Boards</span> |
+        <span title="https://www.porngifpic.com/category/CATEGORY">Categories</span> |
+        <span title="https://www.porngifpic.com/pin/TITLE-0123456789abcdef01234567">Pins</span> |
+        <span title="https://www.porngifpic.com/search/blonde">Search Results</span> |
+        <span title="https://www.porngifpic.com/user-profile/USER">User Profiles</span></td>
     <td></td>
 </tr>
 <tr id="pornhub" title="pornhub">
@@ -1838,10 +1875,25 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://vm.tiktok.com/1a2B3c4E5">VM Posts</span></td>
     <td><a href="https://codeberg.org/mikf/gallery-dl#cookies">Cookies</a></td>
 </tr>
+<tr id="tistory" title="tistory">
+    <td>Tistory</td>
+    <td>https://www.tistory.com/</td>
+    <td><span title="https://USER.tistory.com/12345">Articles</span> |
+        <span title="https://USER.tistory.com/">Blogs</span> |
+        <span title="http://cfile1.uf.tistory.com/original/0246813579ACEBDF">Direct Links</span></td>
+    <td></td>
+</tr>
 <tr id="tmohentai" title="tmohentai">
     <td>TMOHentai</td>
     <td>https://tmohentai.com/</td>
     <td><span title="https://tmohentai.com/contents/12345a67b89c0">Galleries</span></td>
+    <td></td>
+</tr>
+<tr id="topfaps" title="topfaps">
+    <td>Topfaps</td>
+    <td>https://topfaps.com</td>
+    <td><span title="https://topfaps.com/model/CREATOR">Models</span> |
+        <span title="https://topfaps.com/photo/12345">Posts</span></td>
     <td></td>
 </tr>
 <tr id="toyhouse" title="toyhouse">
@@ -1900,7 +1952,8 @@ Consider all listed sites to potentially be NSFW.
 <tr id="twitter" title="twitter">
     <td>Twitter</td>
     <td>https://x.com/<br>https://twitter.com/</td>
-    <td><span title="https://x.com/USER/photo">Avatars</span> |
+    <td><span title="https://x.com/USER/articles">Articles</span> |
+        <span title="https://x.com/USER/photo">Avatars</span> |
         <span title="https://x.com/USER/header_photo">Backgrounds</span> |
         <span title="https://x.com/i/history">Bookmarks</span> |
         <span title="https://x.com/i/communities">Communities</span> |
@@ -1916,8 +1969,9 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://x.com/i/lists/12345">Lists</span> |
         <span title="https://x.com/i/lists/12345/members">List Members</span> |
         <span title="https://x.com/USER/media">Media Timelines</span> |
-        <span title="https://x.com/notifications">Notifications</span> |
+        <span title="https://x.com/i/timeline">Notifications</span> |
         <span title="https://x.com/USER/status/12345/quotes">Quotes</span> |
+        <span title="https://x.com/USER/reposts">Reposts</span> |
         <span title="https://x.com/search?q=QUERY">Search Results</span> |
         <span title="https://x.com/USER/timeline">Timelines</span> |
         <span title="https://x.com/USER/status/12345">Tweets</span> |
@@ -2291,17 +2345,41 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://e926.net/posts?tags=TAG">Tag Searches</span></td>
     <td>Supported</td>
 </tr>
-<tr id="e6ai" title="e6ai">
-    <td>e6AI</td>
-    <td>https://e6ai.net/</td>
-    <td><span title="https://e6ai.net/artists/12345">Artists</span> |
-        <span title="https://e6ai.net/artists?QUERY">Artist Searches</span> |
-        <span title="https://e6ai.net/favorites">Favorites</span> |
-        <span title="https://e6ai.net/pools/12345">Pools</span> |
-        <span title="https://e6ai.net/explore/posts/popular">Popular Images</span> |
-        <span title="https://e6ai.net/posts/12345">Posts</span> |
-        <span title="https://e6ai.net/posts?tags=TAG">Tag Searches</span></td>
-    <td>Supported</td>
+<tr id="blep" title="blep">
+    <td>Blep</td>
+    <td>https://blep.art/</td>
+    <td><span title="https://blep.art/artists/12345">Artists</span> |
+        <span title="https://blep.art/artists?QUERY">Artist Searches</span> |
+        <span title="https://blep.art/favorites">Favorites</span> |
+        <span title="https://blep.art/pools/12345">Pools</span> |
+        <span title="https://blep.art/explore/posts/popular">Popular Images</span> |
+        <span title="https://blep.art/posts/12345">Posts</span> |
+        <span title="https://blep.art/posts?tags=TAG">Tag Searches</span></td>
+    <td></td>
+</tr>
+<tr id="hmofa" title="hmofa">
+    <td>hmofa gallery</td>
+    <td>https://hmofa.gallery/</td>
+    <td><span title="https://hmofa.gallery/artists/12345">Artists</span> |
+        <span title="https://hmofa.gallery/artists?QUERY">Artist Searches</span> |
+        <span title="https://hmofa.gallery/favorites">Favorites</span> |
+        <span title="https://hmofa.gallery/pools/12345">Pools</span> |
+        <span title="https://hmofa.gallery/explore/posts/popular">Popular Images</span> |
+        <span title="https://hmofa.gallery/posts/12345">Posts</span> |
+        <span title="https://hmofa.gallery/posts?tags=TAG">Tag Searches</span></td>
+    <td></td>
+</tr>
+<tr id="floofgens" title="floofgens">
+    <td>Floofgens</td>
+    <td>https://floofgens.net/</td>
+    <td><span title="https://floofgens.net/artists/12345">Artists</span> |
+        <span title="https://floofgens.net/artists?QUERY">Artist Searches</span> |
+        <span title="https://floofgens.net/favorites">Favorites</span> |
+        <span title="https://floofgens.net/pools/12345">Pools</span> |
+        <span title="https://floofgens.net/explore/posts/popular">Popular Images</span> |
+        <span title="https://floofgens.net/posts/12345">Posts</span> |
+        <span title="https://floofgens.net/posts?tags=TAG">Tag Searches</span></td>
+    <td></td>
 </tr>
 
 <tr id="gelbooru_v01" title="gelbooru_v01">
@@ -2774,13 +2852,6 @@ Consider all listed sites to potentially be NSFW.
 <tr id="shimmie2" title="shimmie2">
     <td colspan="4"><strong>Shimmie2 Instances</strong></td>
 </tr>
-<tr id="cavemanon" title="cavemanon">
-    <td>Cavemanon</td>
-    <td>https://booru.cavemanon.xyz/</td>
-    <td><span title="https://booru.cavemanon.xyz/post/view/12345">Posts</span> |
-        <span title="https://booru.cavemanon.xyz/post/list/TAG/1">Tag Searches</span></td>
-    <td></td>
-</tr>
 <tr id="rule34hentai" title="rule34hentai">
     <td>Rule34Hentai</td>
     <td>https://rule34hentai.net/</td>
@@ -2814,6 +2885,13 @@ Consider all listed sites to potentially be NSFW.
     <td>https://www.prequeladventure.com/fanartbooru/</td>
     <td><span title="https://www.prequeladventure.com/fanartbooru/post/view/12345">Posts</span> |
         <span title="https://www.prequeladventure.com/fanartbooru/post/list/TAG/1">Tag Searches</span></td>
+    <td></td>
+</tr>
+<tr id="candybooru" title="candybooru">
+    <td>Candybooru</td>
+    <td>https://www.bittersweetcandybowl.com/candybooru/</td>
+    <td><span title="https://www.bittersweetcandybowl.com/candybooru/post/view/12345">Posts</span> |
+        <span title="https://www.bittersweetcandybowl.com/candybooru/post/list/TAG/1">Tag Searches</span></td>
     <td></td>
 </tr>
 
@@ -3402,6 +3480,12 @@ Consider all listed sites to potentially be NSFW.
     <td>Fappic.com</td>
     <td>https://fappic.com/</td>
     <td><span title="https://fappic.com/abcde12345/NAME.EXT">individual Images</span></td>
+    <td></td>
+</tr>
+<tr id="fastpic" title="fastpic">
+    <td>FastPic</td>
+    <td>https://fastpic.org/</td>
+    <td><span title="https://fastpic.org/view/1/2000/1000/abcde12345.EXT.html">individual Images</span></td>
     <td></td>
 </tr>
 <tr id="imagetwist" title="imagetwist">

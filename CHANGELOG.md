@@ -1,5 +1,324 @@
 # Changelog
 
+## 1.32.22 - 2026-12-04
+### Extractors
+- **Additions**
+  - [porngifpic] add support ([`cb#687`](https://codeberg.org/mikf/gallery-dl/issues/687) [`pr#688`](https://codeberg.org/mikf/gallery-dl/pulls/688))
+  - [cgcosplay] add initial support ([`pr#663`](https://codeberg.org/mikf/gallery-dl/pulls/663))
+- **35photo**
+  - improve error messages ([`cb#678`](https://codeberg.org/mikf/gallery-dl/issues/678))
+- **Danbooru**
+  - fix clearing session cookies ([`cb#690`](https://codeberg.org/mikf/gallery-dl/issues/690) [`cb#691`](https://codeberg.org/mikf/gallery-dl/issues/691))
+- **e621**
+  - implement extracting `verified` metadata ([`cb#674`](https://codeberg.org/mikf/gallery-dl/issues/674))
+- **exhentai**
+  - provide `original` metadata
+- **gelbooru_v02**
+  - make it simpler to specify `api_key` & `user_id`
+- **hentaifoundry**
+  - fix extracting full-sized images ([`cb#686`](https://codeberg.org/mikf/gallery-dl/issues/686))
+- **imagefap**
+  - prevent downloading duplicates ([`gh#9910`](https://github.com/mikf/gallery-dl/issues/9910))
+- **imagetwist**
+  - fix & update extractors ([`cb#671`](https://codeberg.org/mikf/gallery-dl/issues/671))
+- **instagram**
+  - fix overwriting `num` for `static-videos`
+  - fix `cursor` handling for reels & tagged results ([`cb#683`](https://codeberg.org/mikf/gallery-dl/issues/683))
+- **nhentai**
+  - support `/user/favorites` URLs ([`pr#670`](https://codeberg.org/mikf/gallery-dl/pulls/670))
+- **oauth**
+  - [mastodon] fix `KeyError: 'client-id'` ([`cb#664`](https://codeberg.org/mikf/gallery-dl/issues/664))
+- **patreon**
+  - support `audio` content elements
+- **pawchive**
+  - use `server` data when building download URLs
+- **pinterest**
+  - improve error messages ([`gh#9920`](https://github.com/mikf/gallery-dl/issues/9920))
+- **rule34us**
+  - fix pagination for `OR` searches ([`pr#658`](https://codeberg.org/mikf/gallery-dl/pulls/658))
+- **steamcommunity**
+  - use correct name for game/user artwork titles ([`gh#9893`](https://github.com/mikf/gallery-dl/issues/9893))
+- **twitter**
+  - restore `timeline` extractor & combined `/media` results
+  - support `/USER/all` results ([`cb#627`](https://codeberg.org/mikf/gallery-dl/issues/627) [`cb#639`](https://codeberg.org/mikf/gallery-dl/issues/639))
+  - support `bookmark` folders ([`cb#592`](https://codeberg.org/mikf/gallery-dl/issues/592))
+  - implement `search-threshold` option ([`gh#9566`](https://github.com/mikf/gallery-dl/issues/9566))
+  - extract `ai_generated` metadata ([`cb#673`](https://codeberg.org/mikf/gallery-dl/issues/673))
+  - fix `/reposts` handling ([`cb#656`](https://codeberg.org/mikf/gallery-dl/issues/656))
+  - fix `KeyError: 'legacy'` when processing quotes
+  - fix `KeyError: 'relationship_counts'` ([`cb#681`](https://codeberg.org/mikf/gallery-dl/issues/681))
+  - improve `API error` messages ([`gh#9908`](https://github.com/mikf/gallery-dl/issues/9908))
+  - [search] recognize `f` query parameters
+- **vipergirls**
+  - fix extracting threads with 1000+ posts ([`gh#9924`](https://github.com/mikf/gallery-dl/issues/9924))
+### Documentation
+- document custom site instance support ([`gh#1658`](https://github.com/mikf/gallery-dl/issues/1658))
+- document `-o/--option` usage ([`cb#476`](https://codeberg.org/mikf/gallery-dl/issues/476))
+- document syntax of parent-child options
+### Miscellaneous
+- [path] implement `path-subl` option ([`gh#9831`](https://github.com/mikf/gallery-dl/issues/9831))
+- [scripts/man] prevent erroneous key lookup ([`pr#667`](https://codeberg.org/mikf/gallery-dl/pulls/667))
+- [requirements] update package versions
+
+## 1.32.21 - 2026-11-21
+### Extractors
+- **Additions**
+  - [fastpic] add `image` extractor ([`gh#9886`](https://github.com/mikf/gallery-dl/issues/9886))
+  - [topfaps] add support ([`cb#281`](https://codeberg.org/mikf/gallery-dl/issues/281) [`pr#595`](https://codeberg.org/mikf/gallery-dl/pulls/595))
+- **Removals**
+  - [E621] remove `e6ai.net`
+- **aryion**
+  - extract `date_uploaded` metadata ([`cb#632`](https://codeberg.org/mikf/gallery-dl/issues/632))
+- **celebforum**
+  - fix `KeyError: 'articleSection'` ([`cb#635`](https://codeberg.org/mikf/gallery-dl/issues/635))
+  - support `/thread/` URLs, fix `forum` extractor ([`cb#635`](https://codeberg.org/mikf/gallery-dl/issues/635))
+- **Danbooru**
+  - don't send session cookies with API keys ([`cb#638`](https://codeberg.org/mikf/gallery-dl/issues/638) [`gh#9902`](https://github.com/mikf/gallery-dl/issues/9902))
+- **e621**
+  - update to new API response layout ([`cb#645`](https://codeberg.org/mikf/gallery-dl/issues/645) [`cb#649`](https://codeberg.org/mikf/gallery-dl/issues/649) [`gh#9895`](https://github.com/mikf/gallery-dl/issues/9895))
+  - normalize `v2` API responses & request `mode=extended` ([`pr#647`](https://codeberg.org/mikf/gallery-dl/pulls/647) [`gh#9898`](https://github.com/mikf/gallery-dl/issues/9898))
+- **furaffinity**
+  - fix `tags` & `scraps` metadata extraction for classic layout
+- **imxto**
+  - update for latest page structure ([`pr#653`](https://codeberg.org/mikf/gallery-dl/pulls/653))
+  - fix `gallery` extractor ([`cb#655`](https://codeberg.org/mikf/gallery-dl/issues/655))
+- **instagram**
+  - use profile data as fallback for user info ([`cb#651`](https://codeberg.org/mikf/gallery-dl/issues/651) [`pr#652`](https://codeberg.org/mikf/gallery-dl/pulls/652))
+- **leakgallery**
+  - fix `403 Forbidden` ([`cb#637`](https://codeberg.org/mikf/gallery-dl/issues/637) [`gh#9891`](https://github.com/mikf/gallery-dl/issues/9891) [`gh#9896`](https://github.com/mikf/gallery-dl/issues/9896))
+- **misskey**
+  - support URLs with user IDs ([`pr#630`](https://codeberg.org/mikf/gallery-dl/pulls/630))
+- **onlyhaven**
+  - fix `expand` for user DMs ([`cb#636`](https://codeberg.org/mikf/gallery-dl/issues/636))
+  - improve `title` & `date` extraction ([`cb#636`](https://codeberg.org/mikf/gallery-dl/issues/636))
+- **picazor**
+  - support `picazor.one` ([`gh#9899`](https://github.com/mikf/gallery-dl/issues/9899))
+- **tiktok**
+  - improve pagination edge case handling ([`pr#629`](https://codeberg.org/mikf/gallery-dl/pulls/629))
+- **twitter**
+  - fix `user` metadata for `/i/timeline` retweets ([`pr#633`](https://codeberg.org/mikf/gallery-dl/pulls/633))
+  - include `replies` & `reposts` by default if those options are enabled ([`cb#627`](https://codeberg.org/mikf/gallery-dl/issues/627))
+  - load full `article` data if necessary ([`gh#9892`](https://github.com/mikf/gallery-dl/issues/9892))
+- **xenforo**
+  - detect single-quote iframe embeds ([`cb#646`](https://codeberg.org/mikf/gallery-dl/issues/646))
+### Cookies
+- support profile names for Chromium-based browsers ([`pr#628`](https://codeberg.org/mikf/gallery-dl/pulls/628))
+### Utilities
+- add alternative JPEG filename extensions to `EXTS_IMAGE` ([`cb#650`](https://codeberg.org/mikf/gallery-dl/issues/650))
+
+## 1.32.20 - 2026-11-14
+### Extractors
+- **Additions**
+  - [E621] support `blep.art` ([`cb#597`](https://codeberg.org/mikf/gallery-dl/issues/597))
+  - [E621] support `hmofa.gallery` ([`cb#597`](https://codeberg.org/mikf/gallery-dl/issues/597))
+  - [E621] support `floofgens.net` ([`gh#9885`](https://github.com/mikf/gallery-dl/issues/9885) [`pr#625`](https://codeberg.org/mikf/gallery-dl/pulls/625))
+  - [onlyhaven] add `dm` & `user-dms` extractors ([`cb#481`](https://codeberg.org/mikf/gallery-dl/issues/481))
+  - [shimmie2] support `bittersweetcandybowl.com/candybooru` ([`cb#590`](https://codeberg.org/mikf/gallery-dl/issues/590))
+  - [twitter] add `reposts` & `articles` extractors
+  - [tw6] add support ([`cb#606`](https://codeberg.org/mikf/gallery-dl/issues/606) [`gh#9306`](https://github.com/mikf/gallery-dl/issues/9306))
+  - [tistory] add support ([`cb#619`](https://codeberg.org/mikf/gallery-dl/issues/619) [`gh#285`](https://github.com/mikf/gallery-dl/issues/285) [`gh#286`](https://github.com/mikf/gallery-dl/issues/286))
+- **Removals**
+  - [shimmie2] remove `booru.cavemanon.xyz`
+  - [twitter] remove `timeline` extractor
+- **E621**
+  - accept `/popular` URLs ([`pr#617`](https://codeberg.org/mikf/gallery-dl/pulls/617))
+- **deviantart**
+  - fix extraction of mature-rated `literature` posts ([`cb#623`](https://codeberg.org/mikf/gallery-dl/issues/623))
+  - improve folder name matching ([`gh#9876`](https://github.com/mikf/gallery-dl/issues/9876))
+- **facebook**
+  - fix `username` extraction when logged in
+- **girlswithmuscle**
+  - detect `Anubis` challenge pages ([`cb#618`](https://codeberg.org/mikf/gallery-dl/issues/618))
+- **imagechest**
+  - fix galleries with more than 40 files
+  - improve error handling
+- **imagepond**
+  - support plural `/videos/` URL pattern ([`pr#602`](https://codeberg.org/mikf/gallery-dl/pulls/602))
+- **imxto**
+  - fix & refactor file extraction ([`cb#604`](https://codeberg.org/mikf/gallery-dl/issues/604) [`cb#608`](https://codeberg.org/mikf/gallery-dl/issues/608) [`gh#9873`](https://github.com/mikf/gallery-dl/issues/9873))
+- **instagram**
+  - detect subscriber-only stories via audience fallback ([`pr#599`](https://codeberg.org/mikf/gallery-dl/pulls/599))
+  - fix `base64` decode issue in share links ([`pr#585`](https://codeberg.org/mikf/gallery-dl/pulls/585))
+  - fix issues with `"cursor": false` ([`gh#9874`](https://github.com/mikf/gallery-dl/issues/9874))
+  - improve error messages ([`gh#9872`](https://github.com/mikf/gallery-dl/issues/9872))
+  - remove `for (;;);` guards in API responses ([`gh#9872`](https://github.com/mikf/gallery-dl/issues/9872))
+- **iwara**
+  - support `ecchi.iwara.tv` URLs ([`gh#9861`](https://github.com/mikf/gallery-dl/issues/9861))
+- **livedoor**
+  - support `USER.livedoor.blog` URLs
+- **luscious**
+  - update GraphQL queries ([`cb#587`](https://codeberg.org/mikf/gallery-dl/issues/587) [`gh#9868`](https://github.com/mikf/gallery-dl/issues/9868))
+  - warn about 1000 file limit for guest users ([`cb#275`](https://codeberg.org/mikf/gallery-dl/issues/275))
+- **onlyhaven**
+  - add `include` option ([`cb#481`](https://codeberg.org/mikf/gallery-dl/issues/481))
+  - fix download URLs ([`cb#588`](https://codeberg.org/mikf/gallery-dl/issues/588) [`gh#9857`](https://github.com/mikf/gallery-dl/issues/9857))
+  - fix pagination ([`gh#9857`](https://github.com/mikf/gallery-dl/issues/9857))
+- **pawchive**
+  - fix `hash` extraction ([`cb#610`](https://codeberg.org/mikf/gallery-dl/issues/610) [`gh#9878`](https://github.com/mikf/gallery-dl/issues/9878))
+- **reddit**
+  - support video comment embeds
+- **tiktok**
+  - skip video-only DASH formats ([`gh#9764`](https://github.com/mikf/gallery-dl/issues/9764) [`pr#614`](https://codeberg.org/mikf/gallery-dl/pulls/614))
+- **tw6**
+  - add `files` option ([`cb#606`](https://codeberg.org/mikf/gallery-dl/issues/606))
+- **twitter**
+  - update API endpoint query hashes & parameters
+  - improve `ondemand.s.…a.js` key extraction ([`cb#603`](https://codeberg.org/mikf/gallery-dl/issues/603) [`gh#9867`](https://github.com/mikf/gallery-dl/issues/9867))
+  - support `/verified_followers` & `/followers_you_follow`
+  - fix `IndexError` when using guest token ([`gh#9867`](https://github.com/mikf/gallery-dl/issues/9867))
+  - prevent potential `KeyError: 'name'` on retweets ([`cb#474`](https://codeberg.org/mikf/gallery-dl/issues/474))
+  - prevent playlist downloads with `"videos": "ytdl"` ([`cb#615`](https://codeberg.org/mikf/gallery-dl/issues/615))
+  - refactor `background` extractor logic ([`cb#598`](https://codeberg.org/mikf/gallery-dl/issues/598))
+### Downloaders
+- **http**
+  - add `sleep-retries` option ([`gh#9870`](https://github.com/mikf/gallery-dl/issues/9870))
+  - include `429` in `retry-codes` default ([`gh#9837`](https://github.com/mikf/gallery-dl/issues/9837))
+- **ytdl**
+  - restore `_ytdl_index` functionality ([`cb#615`](https://codeberg.org/mikf/gallery-dl/issues/615))
+### Post Processors
+- **metadata**
+  - add `errors` option ([`cb#589`](https://codeberg.org/mikf/gallery-dl/issues/589))
+### Cookies
+- fix Firefox 142+ `expiry` timestamps ([`gh#9855`](https://github.com/mikf/gallery-dl/issues/9855))
+- fix handling of empty Chromium profile paths ([`gh#9882`](https://github.com/mikf/gallery-dl/issues/9882))
+### Documentation
+- document input file format ([`gh#9154`](https://github.com/mikf/gallery-dl/issues/9154))
+- document supported environment variables
+### Options
+- add `--config-strict` ([`cb#575`](https://codeberg.org/mikf/gallery-dl/issues/575))
+### Miscellaneous
+- allow accessing `extractor`/`job`/`path`/`keywords` values in `unsupportedfile` formats
+
+## 1.32.19 - 2026-10-31
+### Extractors
+- **Additions**
+  - [febri] add support ([`cb#554`](https://codeberg.org/mikf/gallery-dl/issues/554))
+  - [instagram] add `reposts` extractor
+  - [instagram] add `highlights-covers` extractor ([`cb#559`](https://codeberg.org/mikf/gallery-dl/issues/559))
+- **bunkr**
+  - support `bunkr.sx` and `bunkr.lv` domains ([`pr#565`](https://codeberg.org/mikf/gallery-dl/pulls/565))
+- **deviantart**
+  - support `da-poll` content elements ([`pr#562`](https://codeberg.org/mikf/gallery-dl/pulls/562))
+  - support `/status-update/` URLs
+  - support extracting status updates from HTML
+- **facebook**
+  - fix `KeyError: 'set_id'` ([`cb#247`](https://codeberg.org/mikf/gallery-dl/issues/247))
+- **hentai2read**
+  - update extractors ([`cb#569`](https://codeberg.org/mikf/gallery-dl/issues/569))
+- **hentaihere**
+  - update extractors ([`cb#570`](https://codeberg.org/mikf/gallery-dl/issues/570))
+- **instagram**
+  - implement fetching full metadata for all `tagged` & `reposts` results ([`cb#578`](https://codeberg.org/mikf/gallery-dl/issues/578))
+- **lensdump**
+  - fix extractors ([`cb#563`](https://codeberg.org/mikf/gallery-dl/issues/563))
+- **newgrounds**
+  - support two-factor codes during login ([`cb#572`](https://codeberg.org/mikf/gallery-dl/issues/572))
+  - fix extraction of certain `/art/` images
+  - fix `Adult Content` warnings
+  - detect `NG Guard` challenge responses
+- **pawchive**
+  - fix `KeyError: 'name'` ([`cb#576`](https://codeberg.org/mikf/gallery-dl/issues/576))
+### Downloaders
+- **http**
+  - optimize file signature checks
+### Miscellaneous
+- [common] improve `JSON-LD` extraction
+- [config] exit on invalid default config files when `GDL_CONFIG_STRICT` environment variable is set ([`cb#575`](https://codeberg.org/mikf/gallery-dl/issues/575))
+- include `certifi` version in `--verbose` output
+- include formatted cookies in `write-pages=all` output
+
+## 1.32.18 - 2026-10-25
+### Extractors
+- **Additions**
+  - [goonbox] add `user` extractor ([`pr#535`](https://codeberg.org/mikf/gallery-dl/pulls/535))
+- **deviantart**
+  - fix `avatar` URLs for usernames with dashes ([`cb#555`](https://codeberg.org/mikf/gallery-dl/issues/555))
+- **erome**
+  - fix `Referer` header for file downloads ([`pr#536`](https://codeberg.org/mikf/gallery-dl/pulls/536))
+- **exhentai**
+  - extract `comments` metadata ([`cb#523`](https://codeberg.org/mikf/gallery-dl/issues/523))
+  - fix Multi-Page Viewer detection ([`cb#551`](https://codeberg.org/mikf/gallery-dl/issues/551))
+- **idolcomplex**
+  - support `iapi.sankakucomplex.com` URLs ([`gh#9833`](https://github.com/mikf/gallery-dl/issues/9833))
+- **imagepond**
+  - support expired item pages ([`pr#512`](https://codeberg.org/mikf/gallery-dl/pulls/512))
+- **inkbunny**
+  - handle expired Results ID errors ([`gh#9810`](https://github.com/mikf/gallery-dl/issues/9810))
+- **instagram**
+  - automatically collect `relay` parameters ([`cb#543`](https://codeberg.org/mikf/gallery-dl/issues/543) [`cb#545`](https://codeberg.org/mikf/gallery-dl/issues/545) [`cb#548`](https://codeberg.org/mikf/gallery-dl/issues/548) [`cb#552`](https://codeberg.org/mikf/gallery-dl/issues/552) [`cb#557`](https://codeberg.org/mikf/gallery-dl/issues/557) [`gh#9829`](https://github.com/mikf/gallery-dl/issues/9829) [`gh#9834`](https://github.com/mikf/gallery-dl/issues/9834) [`gh#9839`](https://github.com/mikf/gallery-dl/issues/9839))
+  - update _user_by_id_impl `variables` ([`cb#542`](https://codeberg.org/mikf/gallery-dl/issues/542) [`cb#543`](https://codeberg.org/mikf/gallery-dl/issues/543) [`pr#541`](https://codeberg.org/mikf/gallery-dl/pulls/541))
+- **kagane**
+  - support mirror domains ([`cb#538`](https://codeberg.org/mikf/gallery-dl/issues/538))
+  - fix extractors
+- **mixdrop**
+  - support `mxdrop.click` URLs ([`cb#556`](https://codeberg.org/mikf/gallery-dl/issues/556))
+- **newgrounds**
+  - fix `comment` extraction for `art` posts ([`cb#534`](https://codeberg.org/mikf/gallery-dl/issues/534))
+- **nhentai**
+  - use API with optional auth key ([`pr#483`](https://codeberg.org/mikf/gallery-dl/pulls/483))
+- **pawchive**
+  - fix `temp_url` files without `"deferred": true` marker
+- **piczel**
+  - update API URLs ([`cb#553`](https://codeberg.org/mikf/gallery-dl/issues/553))
+- **pillowfort**
+  - fix pagination logic ([`cb#539`](https://codeberg.org/mikf/gallery-dl/issues/539))
+- **pornpics**
+  - fix URLs with `-1` suffix ([`cb#530`](https://codeberg.org/mikf/gallery-dl/issues/530))
+  - fix pagination and metadata extraction
+- **tiktok**
+  - preserve base64 padding in JS challenge cookie ([`cb#549`](https://codeberg.org/mikf/gallery-dl/issues/549))
+- **twitter**
+  - fix `search-limit` option ([`cb#529`](https://codeberg.org/mikf/gallery-dl/issues/529))
+  - fix `KeyError: 'legacy'` for quote Tweet chains ([`gh#9822`](https://github.com/mikf/gallery-dl/issues/9822))
+  - fix errors with deleted (quoted) Tweets ([`gh#9822`](https://github.com/mikf/gallery-dl/issues/9822))
+### Requirements
+- update package versions
+- respect locked dependency versions
+### Miscellaneous
+- disable `cookies-select` when using `--cookies` or `--cookies-from-browser` command-line options
+
+## 1.32.17 - 2026-10-17
+### Extractors
+- **500px**
+  - fix `PhotoGroup` items in `user` results ([`cb#517`](https://codeberg.org/mikf/gallery-dl/issues/517))
+  - warn about missing `x-500px-access-token-prod` cookie ([`cb#524`](https://codeberg.org/mikf/gallery-dl/issues/524))
+- **8muses**
+  - update URL patterns ([`cb#520`](https://codeberg.org/mikf/gallery-dl/issues/520))
+  - fix albums without `name` attribute ([`cb#520`](https://codeberg.org/mikf/gallery-dl/issues/520))
+- **behance**
+  - fix `user` pagination ([`cb#514`](https://codeberg.org/mikf/gallery-dl/issues/514))
+- **bunkr**
+  - support `bunkr.cx` domain ([`cb#504`](https://codeberg.org/mikf/gallery-dl/issues/504))
+  - support `bunkr.by` domain ([`pr#508`](https://codeberg.org/mikf/gallery-dl/pulls/508))
+- **erome**
+  - support language subdomains ([`pr#511`](https://codeberg.org/mikf/gallery-dl/pulls/511))
+- **instagram**
+  - update `user` & `posts` query parameters ([`cb#519`](https://codeberg.org/mikf/gallery-dl/issues/519) [`gh#9816`](https://github.com/mikf/gallery-dl/issues/9816) [`gh#9818`](https://github.com/mikf/gallery-dl/issues/9818))
+  - fix & improve `doc_id` lookups ([`cb#503`](https://codeberg.org/mikf/gallery-dl/issues/503) [`cb#515`](https://codeberg.org/mikf/gallery-dl/issues/515) [`gh#9815`](https://github.com/mikf/gallery-dl/issues/9815) [`gh#9794`](https://github.com/mikf/gallery-dl/issues/9794))
+  - fix `AttributeError` if `friendship_status` is None ([`cb#526`](https://codeberg.org/mikf/gallery-dl/issues/526))
+  - ensure non-zero exit status on GraphQL error ([`cb#519`](https://codeberg.org/mikf/gallery-dl/issues/519))
+  - restore `static-videos` functionality ([`cb#513`](https://codeberg.org/mikf/gallery-dl/issues/513))
+  - remove `user-strategy` option
+  - extend debug logging messages
+- **iwara**
+  - fix bug when refreshing access token more than once
+  - forward `Control` exceptions during image/video extraction
+- **toyhouse**
+  - fix & improve metadata extraction ([`cb#493`](https://codeberg.org/mikf/gallery-dl/issues/493))
+  - support character sub URLs ([`cb#493`](https://codeberg.org/mikf/gallery-dl/issues/493))
+- **twitter**
+  - fix `"replies": "self"` for likes/bookmarks ([`cb#501`](https://codeberg.org/mikf/gallery-dl/issues/501))
+  - support `/i/history/likes` URLs ([`cb#501`](https://codeberg.org/mikf/gallery-dl/issues/501))
+- **zerochan**
+  - fix HTML removal from API responses ([`cb#522`](https://codeberg.org/mikf/gallery-dl/issues/522))
+### Post Processors
+- **ugoira**
+  - pass `-pix_fmt yuv420p` as default FFmpeg argument ([`cb#496`](https://codeberg.org/mikf/gallery-dl/issues/496))
+### Miscellaneous
+- [config] define and use `config.setg()`
+- replace `isinstance()` checks
+- remove warnings about deprecated `path` usage
+
 ## 1.32.16 - 2026-10-09
 ### Extractors
 - **Additions**

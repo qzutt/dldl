@@ -35,13 +35,13 @@ class ClientTransaction():
 
     def initialize(self, extractor, homepage=None):
         if homepage is None:
+            path = extractor.config("ondemand") or "/i/jf/"
             response = extractor.request(
-                extractor.root + "/home", allow_redirects=False)
+                extractor.root + path, allow_redirects=False)
             if 300 <= response.status_code < 400:
                 extractor.log.warning("HTTP redirect to login page (%s)",
                                       response.headers.get("Location"))
                 extractor.log.warning("Update your login session cookies!")
-                response = extractor.request(extractor.root + "/i/jf/")
             homepage = response.text
 
         key = self._extract_verification_key(homepage)
@@ -212,7 +212,7 @@ def interpolate_list(x, a, b):
 
 
 def interpolate_value(x, a, b):
-    if isinstance(a, bool):
+    if a.__class__ is bool:
         return a if x <= 0.5 else b
     return a * (1.0 - x) + b * x
 

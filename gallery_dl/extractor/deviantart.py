@@ -71,7 +71,7 @@ class DeviantartExtractor(Extractor):
             self.intermediary_subn = text.re(r"(/f/[^/]+/[^/]+)/v\d+/.*").subn
         self.blur_sub = text.re(r",blur_\d+").sub
 
-        if isinstance(self.original, str) and \
+        if self.original.__class__ is str and \
                 self.original.lower().startswith("image"):
             self.original = True
             self._update_content = self._update_content_image
@@ -181,7 +181,7 @@ class DeviantartExtractor(Extractor):
                     self.group = True
 
         for deviation in self.deviations():
-            if isinstance(deviation, tuple):
+            if deviation.__class__ is tuple:
                 url, data = deviation
                 yield Message.Queue, url, data
                 continue
@@ -420,12 +420,17 @@ class DeviantartExtractor(Extractor):
                 page = self._limited_request(deviation["url"]).text
 
             # extract journal html from webpage
-            html = text.extr(
-                page,
-                "<h2>Literature Text</h2></span><div>",
-                "</div></section></div></div>")
-            if html:
+            if (html := text.extr(
+                    page,
+                    "<h2>Literature Text</h2></span><div>",
+                    "</div></section></div></div>")):
                 return {"html": html}
+
+            if (pos := page.find(' data-editor-viewer="1"')) >= 0 and \
+                    page.find(' data-editor-viewer="1"', pos+24) >= 0:
+                if html := text.rextr(
+                        page, ">", '</div></div></div><div class="', pos):
+                    return {"html": html}
 
             self.log.debug("%s: Failed to extract journal HTML from webpage. "
                            "Falling back to __INITIAL_STATE__ markup.",
@@ -493,8 +498,8 @@ class DeviantartExtractor(Extractor):
 
     def _find_folder(self, folders, name, uuid):
         if uuid.isdecimal():
-            match = text.re(
-                "(?i)" + name.replace("-", "[^a-z0-9]+") + "$").match
+            name = text.re_module.escape(name).replace("\\-", "[^a-z0-9]+")
+            match = text.re(f"(?i){name}$").match
             for folder in folders:
                 if match(folder["name"]):
                     return folder
@@ -733,7 +738,7 @@ class DeviantartAvatarExtractor(DeviantartExtractor):
             url = icon.replace("/avatars/", "/avatars-big/", 1)
             return (self._make_deviation(url, user, index, ""),)
 
-        if isinstance(formats, str):
+        if formats.__class__ is str:
             formats = formats.replace(" ", "").split(",")
 
         results = []
@@ -742,7 +747,9 @@ class DeviantartAvatarExtractor(DeviantartExtractor):
             if fmt:
                 fmt = "-" + fmt
             url = (f"https://a.deviantart.net/avatars{fmt}"
-                   f"/{name[0]}/{name[1]}/{name}.{ext}?{index}")
+                   f"/{name[0].replace('-', '_')}"
+                   f"/{name[1].replace('-', '_')}"
+                   f"/{name}.{ext}?{index}")
             results.append(self._make_deviation(url, user, index, fmt))
         return results
 
@@ -787,7 +794,7 @@ class DeviantartFolderExtractor(DeviantartExtractor):
         DeviantartExtractor.__init__(self, match)
         self.folder = None
         self.folder_id = match[3]
-        self.folder_name = match[4]
+        self.folder_name = text.unquote(match[4])
 
     def deviations(self):
         folders = self.cache(self.api.gallery_folders, self.user)
@@ -921,7 +928,7 @@ class DeviantartCollectionExtractor(DeviantartExtractor):
         DeviantartExtractor.__init__(self, match)
         self.collection = None
         self.collection_id = match[3]
-        self.collection_name = match[4]
+        self.collection_name = text.unquote(match[4])
 
     def deviations(self):
         folders = self.cache(self.api.collections_folders, self.user)
@@ -1063,12 +1070,13 @@ class DeviantartDeviationExtractor(DeviantartExtractor):
     subcategory = "deviation"
     archive_fmt = "g_{_username}_{index}.{extension}"
     skip_files = None
-    pattern = (BASE_PATTERN + r"/(art|journal)/(?:[^/?#]+-)?(\d+)"
+    pattern = (BASE_PATTERN +
+               r"/(art|journal|status-update)/(?:[^/?#]+-)?(\d+)"
                r"|(?:https?://)?(?:www\.)?(?:fx)?deviantart\.com/"
                r"(?:view/|deviation/|view(?:-full)?\.php/*\?(?:[^#]+&)?id=)"
                r"(\d+)"  # bare deviation ID without slug
                r"|(?:https?://)?fav\.me/([0-9a-z]+)")  # base36
-    example = "https://www.deviantart.com/UsER/art/TITLE-12345"
+    example = "https://www.deviantart.com/USER/art/TITLE-12345"
 
     def deviations(self):
         _, _, type, did1, did2, did3 = self.groups
@@ -1284,7 +1292,7 @@ class DeviantartOAuthAPI():
         self.delay_min = max(2, self.delay)
 
         self.mature = extractor.config("mature", "true")
-        if not isinstance(self.mature, str):
+        if self.mature.__class__ is not str:
             self.mature = "true" if self.mature else "false"
 
         self.strategy = extractor.config("pagination")
@@ -1311,13 +1319,13 @@ class DeviantartOAuthAPI():
         if metadata:
             self.metadata = True
 
-            if isinstance(metadata, str):
+            if metadata.__class__ is str:
                 if metadata == "all":
                     metadata = ("submission", "camera", "stats",
                                 "collection", "gallery")
                 else:
                     metadata = metadata.replace(" ", "").split(",")
-            elif not isinstance(metadata, (list, tuple)):
+            elif metadata.__class__ is not list:
                 metadata = ()
 
             self._metadata_params = {"mature_content": self.mature}
@@ -1455,7 +1463,7 @@ class DeviantartOAuthAPI():
             return self._call(
                 endpoint, params=params, public=public, log=False)
         except self.exc.AuthorizationError as exc:
-            if isinstance(exc.message, dict):
+            if exc.message.__class__ is dict:
                 self.log.error("%s: '%s'", deviation["index"],
                                exc.message.get("error_description"))
             if not public or not self.refresh_token_key:

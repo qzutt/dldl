@@ -78,13 +78,19 @@ def load_cookies_firefox(browser_name, profile=None,
         sql = f"{sql} WHERE ( {' ) AND ( '.join(conditions)} )"
 
     with DatabaseConnection(path) as db:
+        version = db.execute('PRAGMA user_version;').fetchone()[0]
+        _log_debug("Cookies database version: %s", version)
+        ms = (version >= 16)
+        rest = {}
+
         cookies = [
             Cookie(
                 0, name, value, None, False,
                 domain, True if domain else False,
                 domain[0] == "." if domain else False,
-                path, True if path else False, secure, expires,
-                False, None, None, {},
+                path, True if path else False, secure,
+                (expires / 1000) if ms and expires is not None else expires,
+                False, None, None, rest,
             )
             for name, value, domain, path, secure, expires in db.execute(
                 sql, parameters)
@@ -167,6 +173,8 @@ def load_cookies_chromium(browser_name, profile=None,
         decryptor = _chromium_cookie_decryptor(
             config["directory"], config["keyring"], keyring, meta_version)
 
+        rest = {}
+        offset = 11_644_473_600
         cookies = []
         for domain, name, value, enc_value, path, expires, secure in rows:
 
@@ -181,7 +189,7 @@ def load_cookies_chromium(browser_name, profile=None,
 
             if expires:
                 # https://stackoverflow.com/a/43520042
-                expires = int(expires) // 1000000 - 11644473600
+                expires = int(expires / 1_000_000) - offset
             else:
                 expires = None
 
@@ -194,7 +202,7 @@ def load_cookies_chromium(browser_name, profile=None,
                 domain, True if domain else False,
                 domain[0] == "." if domain else False,
                 path, True if path else False, secure, expires,
-                False, None, None, {},
+                False, None, None, rest,
             ))
 
     if failed_cookies > 0:
@@ -220,7 +228,7 @@ def _firefox_cookies_database(browser_name, profile=None, container=None):
         search_root = profile
     else:
         search_root = _firefox_browser_directory(browser_name)
-        if isinstance(search_root, str):
+        if search_root.__class__ is str:
             search_root = os.path.join(search_root, profile)
         else:
             search_root = [os.path.join(dir, profile) for dir in search_root]
@@ -420,17 +428,19 @@ def _webkit_parse_cookies_record(data, cookies, host=None):
 # chromium
 
 def _chromium_cookies_database(profile, config):
-    if profile is None:
+    if not profile:
         search_root = config["directory"]
     elif _is_path(profile):
         search_root = profile
         config["directory"] = (os.path.dirname(profile)
                                if config["profiles"] else profile)
     elif config["profiles"]:
-        if isinstance(search_root := config["directory"], str):
-            search_root = os.path.join(search_root, profile)
+        search_root = config["directory"]
+        if search_root.__class__ is str:
+            search_root = _chromium_profile(search_root, profile)
         else:
-            search_root = [os.path.join(dir, profile) for dir in search_root]
+            search_root = [_chromium_profile(dir, profile)
+                           for dir in search_root]
     else:
         _log_warning("%s does not support profiles", config["browser"])
         search_root = config["directory"]
@@ -440,6 +450,21 @@ def _chromium_cookies_database(profile, config):
         raise FileNotFoundError(f"Unable to find {config['browser']} cookies "
                                 f"database in '{search_root}'")
     return path
+
+
+def _chromium_profile(directory, profile):
+    state = os.path.join(directory, "Local State")
+    try:
+        with open(state, encoding="utf-8") as fp:
+            cache = util.json_loads(fp.read())["profile"]["info_cache"]
+        for dir, data in cache.items():
+            if profile == data["name"]:
+                profile = dir
+                break
+    except Exception as exc:
+        _log_debug("Error while searching profile '%s' (%s: %s)",
+                   profile, exc.__class__.__name__, exc)
+    return os.path.join(directory, profile)
 
 
 def _chromium_browser_settings(browser_name):
@@ -1133,7 +1158,7 @@ def _decrypt_windows_dpapi(ciphertext):
 
 
 def _find_most_recently_used_file(roots, filename):
-    if isinstance(roots, str):
+    if roots.__class__ is str:
         roots = (roots,)
 
     # if the provided root points to an exact profile path

@@ -15,19 +15,26 @@ Contents
 ========
 
 1) `Extractor Options`_
-2) `Extractor-specific Options`_
-3) `Downloader Options`_
-4) `Output Options`_
-5) `Postprocessor Options`_
-6) `Miscellaneous Options`_
-7) `API Tokens & IDs`_
-8) `Custom Types`_
+    1) `Core Concepts`_
+    2) `General Extractor Options`_
+    3) `Site-specific Extractor Options`_
+2) `Downloader Options`_
+    1) `General Downloader Options`_
+    2) `Module-specific Downloader Options`_
+3) `Output Options`_
+4) `Postprocessor Options`_
+5) `Miscellaneous Options`_
+6) `API Tokens & IDs`_
+7) `Custom Types`_
 
 
 
 Extractor Options
 =================
 
+
+Core Concepts
+=============
 
 Each extractor is identified by its ``category`` and ``subcategory``.
 
@@ -80,6 +87,10 @@ for all the different ``pixiv`` extractors.
 Setting the ``extractor.pixiv.user.filename`` value lets you override this
 general pattern specifically for ``PixivUserExtractor`` instances.
 
+
+Global Options
+--------------
+
 Specifying an option on the top level, next to ``extractor``,
 acts as a *global* setting,
 overriding *all* other values with the same option name,
@@ -94,6 +105,98 @@ regardless of their position.
         "<option-name>": "<value-global>"
     }
 
+
+Parent-Child Options
+--------------------
+
+It is possible to define options for an extractor category when
+an extractor of said category is spawned as a child by another extractor.
+For example, an `imgur` extractor (CHILD) spawned by a `reddit` extractor (PARENT).
+
+This can be done by using ``PARENT>CHILD`` or ``PARENT>*`` as category key
+(e.g. ``"reddit>imgur"`` | ``"reddit>*"``), where ``*`` acts as a wildcard
+matching any child extractor.
+
+.. code:: json
+
+    {
+        "extractor": {
+            "CHILD" : {
+                "<option-name-1>": "<value-1 (overridden)>",
+                "<option-name-2>": "<value-2 (overridden)>"
+                "<option-name-3>": "<value-3>"
+            },
+            "PARENT>*": {
+                "<option-name-1>": "<value-18 (overridden)>",
+                "<option-name-2>": "<value-28>"
+            },
+            "PARENT>CHILD": {
+                "<option-name-1>": "<value-19>"
+            }
+        }
+    }
+
+The effective options for ``CHILD`` when spawned by ``PARENT`` will be
+
+.. code:: json
+
+    "<option-name-1>": "<value-19>",
+    "<option-name-2>": "<value-28>",
+    "<option-name-3>": "<value-3>"
+
+
+Command-line Options
+--------------------
+
+Many of the available `command-line options <options.md>`__ are implemented
+by overriding their corresponding configuration options and setting them as
+`global options <Global Options_>`__.
+For example, ``-A/--abort`` overrides `extractor.*.skip`_, while
+``-R/--retries`` overrides both `extractor.*.retries`_ & `downloader.*.retries`_.
+
+To set an option value directly, use ``-o/--option``.
+
+.. code::
+
+    -o, --option KEY=VALUE      Additional options. Example: -o browser=firefox
+
+For example:
+
+.. code::
+
+    -o retries=2
+
+    -o extractor.retries=2
+    -o extractor.pixiv.retries=2
+
+    -o downloader.retries=2
+    -o downloader.ytdl.retries=2
+
+
+Option values (the part after ``=``) are parsed as a JSON value if possible
+and treated as a literal ``string`` otherwise.
+
+``object`` values can be set either as complete, valid JSON objects
+or as its individual key-value pairs:
+
+.. code::
+
+    -o cookies='{"auth_token": "13482b08c78064ed"}'
+
+    -o cookies.auth_token="13482b08c78064ed"
+
+.. code::
+
+    -o output.colors='{"success": "1;33", "skip": "3", "error": "1;41"}'
+
+    -o output.colors.success="1;33"
+    -o output.colors.skip="3"
+    -o output.colors.error="1;41"
+
+
+
+General Extractor Options
+=========================
 
 
 extractor.*.filename
@@ -440,6 +543,8 @@ extractor.*.path-sub
 --------------------
 Type
     ``object`` (`name` → `replacement`)
+Default
+    ``null``
 Example
     .. code:: json
 
@@ -449,7 +554,24 @@ Example
             "foo": "bar"
         }
 Description
-    Substitute generated path segment names with the given alternative.
+    Substitute generated path segment names with the given alternatives.
+
+
+extractor.*.path-subl
+---------------------
+Type
+    ``object`` (`name` → `replacement`)
+Default
+    .. code:: json
+
+        {
+            "."  : "․",
+            ".." : "․․"
+        }
+Description
+    | Substitute generated path segment names with the given alternatives
+    | in addition to the `path-sub <extractor.*.path-sub_>`__ replacements
+      when expanding ``list`` values.
 
 
 extractor.*.path-convert
@@ -648,6 +770,7 @@ Default
         ``arcalive``        |
         ``artfight``        |
         ``booth``           |
+        ``cgcosplay``       |
         ``civitai``         |
         ``[Danbooru]``      |
         ``[E621]``          |
@@ -722,16 +845,18 @@ Description
     * ``ao3``
     * ``aryion``
     * ``atfbooru`` (`* <pw-apikey_>`__)
+    * ``blep`` (`* <pw-apikey_>`__)
     * ``bluesky``
     * ``booruvar`` (`* <pw-apikey_>`__)
     * ``coomer``
     * ``danbooru`` (`* <pw-apikey_>`__)
     * ``deviantart``
     * ``e621`` (`* <pw-apikey_>`__)
-    * ``e6ai`` (`* <pw-apikey_>`__)
     * ``e926`` (`* <pw-apikey_>`__)
     * ``exhentai``
+    * ``floofgens`` (`* <pw-apikey_>`__)
     * ``girlswithmuscle``
+    * ``hmofa`` (`* <pw-apikey_>`__)
     * ``horne`` (`R <pw-required_>`__)
     * ``idolcomplex``
     * ``imgbb``
@@ -860,7 +985,7 @@ Description
 
         ["firefox"]
         ["firefox", null, null, "Personal"]
-        ["chromium", "Private", "kwallet", null, ".twitter.com"]
+        ["chromium", "Private", "kwallet", null, ".x.com"]
 
 
 extractor.*.cookies-select
@@ -1028,7 +1153,8 @@ Default
         ``vsco``
     ``"chrome"``
         ``comicartfans`` |
-        ``instagram``
+        ``instagram``    |
+        ``khinsider``
     ``null``
         otherwise
 Example
@@ -1905,8 +2031,8 @@ Special Values
 
 
 
-Extractor-specific Options
-==========================
+Site-specific Extractor Options
+===============================
 
 
 extractor.ao3.formats
@@ -2361,6 +2487,16 @@ Description
         Match URLs with *all* possible TLDs (e.g. ``bunkr.xyz`` or ``bunkrrr.duck``)
     ``false``
         Match only URLs with known TLDs
+
+
+extractor.cgcosplay.videos
+--------------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download video embeds.
 
 
 extractor.[chevereto].password
@@ -3216,10 +3352,11 @@ Type
 Default
     ``false``
 Example
-    * ``"notes,pools"``
+    * ``"notes,pools,verified"``
     * ``["notes", "pools"]``
 Description
-    Extract additional metadata (notes, pool metadata) if available.
+    Extract additional metadata (notes, pool metadata, `verified` status)
+    if available.
 Note
     This requires 0-2 additional HTTP requests per post.
 
@@ -3239,6 +3376,34 @@ Note
     Changing this setting is normally not necessary. When the value is
     greater than the per-page limit, gallery-dl will stop after the first
     batch. The value cannot be less than 1.
+
+
+extractor.[E621].tags
+---------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Group tags by category and provide them as ``tags_<category>``
+    metadata fields (``tags_artist``, ``tags_species``, ...).
+
+    When disabled, ``tags`` is a flat list of tag names without the
+    categorized fields.
+
+
+extractor.[E621].v1
+-------------------
+Type
+    ``bool``
+Default
+    ``false``
+Description
+    Request API responses in the old 'v1' layout by sending a
+    ``v1=true`` parameter.
+
+    Posts in the newer 'v2' layout are converted to the previous
+    structure either way, so this is normally not needed.
 
 
 extractor.erome.user.reposts
@@ -3346,6 +3511,17 @@ Description
 
     * Adds ``archiver_key``, ``posted``, and ``torrents``
     * Provides exact ``date`` and ``filesize``
+
+
+extractor.exhentai.mpv
+----------------------
+Type
+    ``bool``
+Default
+    ``true``
+Description
+    Download image galleries in MPV mode
+    if available and enabled in your account settings.
 
 
 extractor.exhentai.original
@@ -3875,6 +4051,19 @@ Description
     `Options <https://gelbooru.com/index.php?page=account&s=options>`__
     page.
 
+    These can be specified as separate ``api-key`` & ``user-id`` values
+
+    .. code:: json
+
+        "api-key": "1a2b3c4d5e6f7890f9e8d7c6b5a43210",
+        "user-id": "12345",
+
+    or by copy-pasting the entire string as ``api-key``
+
+    .. code:: json
+
+        "api-key": "&api_key=1a2b3c4d5e6f7890f9e8d7c6b5a43210&user_id=12345",
+
 
 extractor.gelbooru.favorite.order-posts
 ---------------------------------------
@@ -4199,9 +4388,12 @@ Description
 Supported Values
     * ``posts``
     * ``reels``
+    * ``photos``
     * ``tagged``
+    * ``reposts``
     * ``stories``
     * ``highlights``
+    * ``highlights-covers``
     * ``info``
     * ``avatar``
 Note
@@ -4225,11 +4417,7 @@ Type
 Default
     ``false``
 Description
-    Provide extended ``user`` metadata even when referring to a user by ID,
-    e.g. ``instagram.com/id:12345678``.
-Note
-    This metadata is always available when referring to a user by name,
-    e.g. ``instagram.com/USERNAME``.
+    Provide complete post metadata for all ``tagged`` and ``reposts`` results.
 
 
 extractor.instagram.order-files
@@ -5175,6 +5363,20 @@ Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
 
+extractor.nhentai.api-key
+-------------------------
+Type
+    ``string``
+Default
+    ``null``
+Description
+    Your nHentai API key. Required for API endpoints that need account
+    authentication, such as favorites.
+
+    Generate an API key in your
+    `account settings <https://nhentai.net/user/settings#apikeys>`__
+
+
 extractor.nijie.include
 -----------------------
 Type
@@ -5320,6 +5522,23 @@ Description
     by fetching extra data with an additional API request for each post.
 
     Includes ``originalFilename``, ``comments``, ``links``, ``tags``,
+
+
+extractor.onlyhaven.include
+---------------------------
+Type
+    * ``string``
+    * ``list`` of ``strings``
+Default
+    ``"user-posts"``
+Description
+    A (comma-separated) list of subcategories to include
+    when processing a user profile.
+Supported Values
+    * ``user-posts`` (alias ``posts``)
+    * ``user-dms`` (alias ``dms``)
+Note
+    It is possible to use ``"all"`` instead of listing all values separately.
 
 
 extractor.onlyhaven.metadata
@@ -6401,6 +6620,19 @@ Description
     `Options <https://rule34.xxx/index.php?page=account&s=options>`__
     page.
 
+    These can be specified as separate ``api-key`` & ``user-id`` values
+
+    .. code:: json
+
+        "api-key": "1a2b3c4d5e6f7890f9e8d7c6b5a43210",
+        "user-id": "12345",
+
+    or by copy-pasting the entire string as ``api-key``
+
+    .. code:: json
+
+        "api-key": "&api_key=1a2b3c4d5e6f7890f9e8d7c6b5a43210&user_id=12345",
+Note
     Enable `Generate New Key?` and click `Save`
     if the value after ``&api_key=`` is empty,
     e.g. ``&api_key=&user_id=12345``
@@ -7339,6 +7571,19 @@ Description
     See `Filters <https://twibooru.org/filters>`__ for details.
 
 
+extractor.tw6.files
+-------------------
+Type
+    ``list`` of ``strings``
+Default
+    ``["profile", "gallery"]``
+Description
+    Determines the type and order of files to download.
+Available Types
+    * ``profile``
+    * ``gallery``
+
+
 extractor.twibooru.svg
 ----------------------
 Type
@@ -7400,7 +7645,7 @@ Type
 Default
     ``false``
 Description
-    Controls how to handle `Twitter Cards <https://developer.twitter.com/en/docs/twitter-for-websites/cards/overview/abouts-cards>`__.
+    Controls how to handle `X Cards <https://docs.x.com/x-ads-api/fundamentals/hierarchy-and-terminology#cards>`__.
 
     ``false``
         Ignore cards
@@ -7435,9 +7680,9 @@ Default
     ``false``
 Description
     For input URLs pointing to a single Tweet,
-    e.g. `https://twitter.com/i/web/status/<TweetID>`,
+    e.g. `https://x.com/i/web/status/<TweetID>`,
     fetch media from all Tweets and replies in this `conversation
-    <https://help.twitter.com/en/using-twitter/twitter-conversations>`__.
+    <https://help.x.com/en/using-x/x-conversations>`__.
 
     If this option is equal to ``"accessible"``,
     only download from conversation Tweets
@@ -7493,7 +7738,7 @@ Description
     conversation or thread, i.e. *expand* all Twitter threads.
 
     Going through a timeline with this option enabled is essentially the same
-    as running ``gallery-dl https://twitter.com/i/web/status/<TweetID>``
+    as running ``gallery-dl https://x.com/i/web/status/<TweetID>``
     with enabled `conversations <extractor.twitter.conversations_>`__ option
     for each Tweet in said timeline.
 Note
@@ -7517,10 +7762,10 @@ Type
     * ``string``
     * ``list`` of ``strings``
 Default
-    ``"timeline"``
+    ``["timeline"]``
 Example
-    * ``"avatar,background,media"``
-    * ``["avatar", "background", "media"]``
+    * ``"avatar,background,tweets"``
+    * ``["avatar", "background", "tweets"]``
 Description
     A (comma-separated) list of subcategories to include
     when processing a user profile.
@@ -7531,9 +7776,12 @@ Supported Values
     * ``timeline``
     * ``tweets``
     * ``media``
-    * ``with-replies``
+    * ``photos``
+    * ``videos``
+    * ``replies``
+    * ``reposts``
     * ``highlights``
-    * ``likes``
+    * ``articles``
 Note
     It is possible to use ``"all"`` instead of listing all values separately.
 
@@ -7629,7 +7877,21 @@ Description
     * ``name_changes``
     * ``source``
 Note
-    This requires 2 additional HTTP request per user.
+    This requires 2 additional HTTP requests per user.
+
+
+extractor.twitter.ondemand
+--------------------------
+Type
+    ``string``
+Default
+    ``"/i/jf/"``
+Example
+    * ``"/home"``
+    * ``"/explore"``
+Description
+    Webpage path to load when collecting data during
+    client transaction key initialization.
 
 
 extractor.twitter.pinned
@@ -7780,7 +8042,7 @@ extractor.twitter.search-pagination
 Type
     ``string``
 Default
-    ``"max_id"``
+    ``"cursor"``
 Description
     Selects how to paginate over search results.
 
@@ -7847,16 +8109,34 @@ Default
     ``"auto"``
 Description
     Controls the strategy / tweet source used for timeline URLs
-    (``https://twitter.com/USER/timeline``).
+    (``https://x.com/USER/timeline``).
 
-    ``"tweets"``
-        `/tweets <https://twitter.com/USER/tweets>`__ timeline + search
     ``"media"``
-        `/media <https://twitter.com/USER/media>`__ timeline + search
-    ``"with_replies"``
-        `/with_replies <https://twitter.com/USER/with_replies>`__ timeline + search
+        `/media <https://x.com/USER/media>`__ timeline + search
+    ``"posts"``
+        `/posts <https://x.com/USER/posts>`__ timeline + search
+    ``"all"`` | ``"tweets"`` | ``"with_replies"``
+        `/all <https://x.com/USER/all>`__ timeline + search
     ``"auto"``
-        ``"tweets"`` or ``"media"``, depending on `retweets <extractor.twitter.retweets_>`__ and `text-tweets <extractor.twitter.text-tweets_>`__ settings
+        | ``"all"`` if `retweets <extractor.twitter.retweets_>`__ are enabled
+        | ``"posts"`` if `text-tweets <extractor.twitter.text-tweets_>`__ are enabled
+        | ``"media"`` otherwise
+
+
+extractor.twitter.timeline.search-threshold
+-------------------------------------------
+Type
+    ``integer``
+Default
+    ``700``
+Description
+    Skip the ``from:USER`` advanced search after the initial
+    `timeline strategy <extractor.twitter.timeline.strategy_>`__
+    if a user's ``media_count`` is less than the given number.
+Note
+    This only has an effect if
+    `text-tweets <extractor.twitter.text-tweets_>`__
+    are disabled.
 
 
 extractor.twitter.text-tweets
@@ -7900,7 +8180,7 @@ Type
 Default
     ``"user"``
 Example
-    ``"https://twitter.com/search?q=from:{core[screen_name]}"``
+    ``"https://x.com/search?q=from:{core[screen_name]}"``
 Description
     | Basic format string for user URLs generated from
       ``following`` and ``list-members`` queries,
@@ -7908,13 +8188,13 @@ Description
       (`Example <https://gist.githubusercontent.com/mikf/99d2719b3845023326c7a4b6fb88dd04/raw/01b5324cf2367bcd437730186ec0f36d5c8c683c/github.json>`_)
 Special Values
     ``"user"``
-        ``https://twitter.com/i/user/{rest_id}``
+        ``https://x.com/i/user/{rest_id}``
     ``"timeline"``
-        ``https://twitter.com/id:{rest_id}/timeline``
+        ``https://x.com/id:{rest_id}/timeline``
     ``"tweets"``
-        ``https://twitter.com/id:{rest_id}/tweets``
+        ``https://x.com/id:{rest_id}/tweets``
     ``"media"``
-        ``https://twitter.com/id:{rest_id}/media``
+        ``https://x.com/id:{rest_id}/media``
 Note
     To allow gallery-dl to follow custom URL formats, set the blacklist__
     for ``twitter`` to a non-default value, e.g. an empty string ``""``.
@@ -8727,6 +9007,10 @@ Downloader Options
 ==================
 
 
+General Downloader Options
+==========================
+
+
 downloader.*.enabled
 --------------------
 Type
@@ -8894,6 +9178,10 @@ Description
     by explicitly setting this option to ``null``.
 
 
+Module-specific Downloader Options
+==================================
+
+
 downloader.http.adjust-extensions
 ---------------------------------
 Type
@@ -8960,7 +9248,7 @@ downloader.http.retry-codes
 Type
     ``list`` of ``integers``
 Default
-    `extractor.*.retry-codes`_
+    `extractor.*.retry-codes`_ + ``429``
 Description
     Additional `HTTP response status codes <https://developer.mozilla.org/en-US/docs/Web/HTTP/Status>`__
     to retry a download on.
@@ -8973,10 +9261,21 @@ Description
     regardless of this option.
 
 
+downloader.http.sleep-retries
+-----------------------------
+Type
+    |Duration+|_
+Default
+    `extractor.*.sleep-retries`_
+Description
+    Number of seconds to sleep
+    before `retrying <downloader.*.retries_>`__ the request.
+
+
 downloader.http.sleep-429
 -------------------------
 Type
-    |Duration|_
+    |Duration+|_
 Default
     `extractor.*.sleep-429`_
 Description
@@ -10152,13 +10451,29 @@ Type
 Default
     ``"utf-8"``
 Description
-    Name of the encoding used to encode a file's content.
+    Name of the
+    `encoding <https://docs.python.org/3/library/codecs.html#standard-encodings>`__
+    used to encode a file's content.
 
     See the ``encoding`` argument of |open()|_ for further details.
 
 
+metadata.errors
+---------------
+Type
+    ``string``
+Default
+    ``"ignore"``
+Description
+    Name of the
+    `error handler <https://docs.python.org/3/library/codecs.html#error-handlers>`__
+    that specifies how encoding errors are to be handled.
+
+    See the ``errors`` argument of |open()|_ for further details.
+
+
 metadata.newline
------------------
+----------------
 Type
     ``string``
 Default
@@ -10456,7 +10771,7 @@ ugoira.ffmpeg-args
 Type
     ``list`` of ``strings``
 Default
-    ``null``
+    ``["-pix_fmt", "yuv420p"]``
 Example
     ``["-c:v", "libvpx-vp9", "-an", "-b:v", "2M"]``
 Description
