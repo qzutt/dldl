@@ -77,3 +77,70 @@ class HypnotubeVideoExtractor(HypnotubeExtractor):
             return 0
         hours, minutes, seconds = (text.parse_int(g) for g in match.groups())
         return hours * 3600 + minutes * 60 + seconds
+
+
+class HypnotubeListExtractor(HypnotubeExtractor):
+    """Base class for hypnotube video lists"""
+
+    def _videos(self, url, data):
+        """Queue every video of a list, following its pagination"""
+        data["_extractor"] = HypnotubeVideoExtractor
+
+        while True:
+            page = self.request(url).text
+            for item in text.extract_iter(
+                    page, 'class="item-inner-col inner-col">', "</a>"):
+                video_url = text.extr(item, 'href="', '"')
+                if "/video/" in video_url:
+                    data["title"] = text.unescape(
+                        text.extr(item, 'title="', '"'))
+                    yield Message.Queue, video_url.partition("?")[0], data
+
+            pagination = text.extr(page, 'class="pagination', "</nav>")
+            next_url = text.extr(pagination, "rel='next'", ">")
+            next_url = text.extr(next_url, "href='", "'")
+            if not next_url:
+                return
+            url = text.urljoin(url, next_url)
+
+
+class HypnotubePlaylistExtractor(HypnotubeListExtractor):
+    """Extractor for hypnotube playlists"""
+    subcategory = "playlist"
+    pattern = BASE_PATTERN + r"/playlist/(\d+)(?:/([\w-]+))?"
+    example = "https://hypnotube.com/playlist/12345/TITLE/"
+
+    def items(self):
+        playlist_id, slug = self.groups
+        url = f"{self.root}/playlist/{playlist_id}/{slug or ''}"
+        if not url.endswith("/"):
+            url += "/"
+        page = self.request(url).text
+
+        data = {
+            "playlist_id": text.parse_int(playlist_id),
+            "playlist"   : text.unescape(text.extr(
+                page, "<h1>", "</h1>").strip()),
+        }
+        return self._videos(url, data)
+
+
+class HypnotubeUserExtractor(HypnotubeListExtractor):
+    """Extractor for a hypnotube user's video uploads"""
+    subcategory = "user"
+    pattern = (BASE_PATTERN +
+               r"/(?:user/[\w-]+-|uploads-by-user/)(\d+)/?(?:$|[?#])")
+    example = "https://hypnotube.com/user/NAME-12345/"
+
+    def items(self):
+        user_id = self.groups[0]
+        url = f"{self.root}/uploads-by-user/{user_id}/"
+        page = self.request(url).text
+
+        name = text.extr(page, "<h1>", "</h1>").strip()
+        data = {
+            "uploader_id": text.parse_int(user_id),
+            "uploader"   : text.unescape(text.remove_html(
+                name.partition("Uploads by ")[2] or name)),
+        }
+        return self._videos(url, data)
