@@ -811,6 +811,12 @@ Consider all listed sites to potentially be NSFW.
         <span title="https://hotleak.vip/search?search=QUERY">Search Results</span></td>
     <td></td>
 </tr>
+<tr id="hypnotube" title="hypnotube">
+    <td>Hypnotube</td>
+    <td>https://hypnotube.com/</td>
+    <td><span title="https://hypnotube.com/video/TITLE-12345.html">Videos</span></td>
+    <td></td>
+</tr>
 <tr id="idolcomplex" title="idolcomplex">
     <td>Idol Complex</td>
     <td>https://www.idolcomplex.com/<br>https://idol.sankakucomplex.com/<br>https://iapi.sankakucomplex.com/</td>

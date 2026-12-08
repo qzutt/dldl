@@ -113,6 +113,7 @@ CATEGORY_MAP = {
     "hitomi"         : "Hitomi.la",
     "hmofa"          : "hmofa gallery",
     "horne"          : "horne",
+    "hypnotube"      : "Hypnotube",
     "idolcomplex"    : "Idol Complex",
     "illusioncardsbooru": "Illusion Game Cards",
     "imagebam"       : "ImageBam",

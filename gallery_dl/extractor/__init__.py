@@ -107,6 +107,7 @@ modules = [
     "hiperdex",
     "hitomi",
     "hotleak",
+    "hypnotube",
     "idolcomplex",
     "imagebam",
     "imagechest",
