@@ -814,9 +814,12 @@ Consider all listed sites to potentially be NSFW.
 <tr id="hypnotube" title="hypnotube">
     <td>Hypnotube</td>
     <td>https://hypnotube.com/</td>
-    <td><span title="https://hypnotube.com/playlist/12345/TITLE/">Playlists</span> |
+    <td><span title="https://hypnotube.com/channels/12/NAME/">Categories</span> |
+        <span title="https://hypnotube.com/playlist/12345/TITLE/">Playlists</span> |
+        <span title="https://hypnotube.com/search/videos/QUERY/">Search Results</span> |
         <span title="https://hypnotube.com/user/NAME-12345/">User Profiles</span> |
-        <span title="https://hypnotube.com/video/TITLE-12345.html">Videos</span></td>
+        <span title="https://hypnotube.com/video/TITLE-12345.html">Videos</span> |
+        <span title="https://hypnotube.com/videos/">Videos</span></td>
     <td></td>
 </tr>
 <tr id="idolcomplex" title="idolcomplex">

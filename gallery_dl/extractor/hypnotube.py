@@ -105,12 +105,13 @@ class HypnotubeVideoExtractor(HypnotubeExtractor):
 class HypnotubeListExtractor(HypnotubeExtractor):
     """Base class for hypnotube video lists"""
 
-    def _videos(self, url, data):
+    def _videos(self, url, data, page=None):
         """Queue every video of a list, following its pagination"""
         data["_extractor"] = HypnotubeVideoExtractor
 
         while True:
-            page = self.request(url).text
+            if page is None:
+                page = self.request(url).text
             for item in text.extract_iter(
                     page, 'class="item-inner-col inner-col">', "</a>"):
                 video_url = text.extr(item, 'href="', '"')
@@ -125,6 +126,11 @@ class HypnotubeListExtractor(HypnotubeExtractor):
             if not next_url:
                 return
             url = text.urljoin(url, next_url)
+            page = None
+
+    def _title(self, page):
+        return text.unescape(text.remove_html(
+            text.extr(page, "<h1>", "</h1>")))
 
 
 class HypnotubePlaylistExtractor(HypnotubeListExtractor):
@@ -135,17 +141,15 @@ class HypnotubePlaylistExtractor(HypnotubeListExtractor):
 
     def items(self):
         playlist_id, slug = self.groups
-        url = f"{self.root}/playlist/{playlist_id}/{slug or ''}"
-        if not url.endswith("/"):
-            url += "/"
+        # the site needs a title slug, but any slug will do
+        url = f"{self.root}/playlist/{playlist_id}/{slug or 'x'}/"
         page = self.request(url).text
 
         data = {
             "playlist_id": text.parse_int(playlist_id),
-            "playlist"   : text.unescape(text.extr(
-                page, "<h1>", "</h1>").strip()),
+            "playlist"   : self._title(page),
         }
-        return self._videos(url, data)
+        return self._videos(url, data, page)
 
 
 class HypnotubeUserExtractor(HypnotubeListExtractor):
@@ -160,10 +164,67 @@ class HypnotubeUserExtractor(HypnotubeListExtractor):
         url = f"{self.root}/uploads-by-user/{user_id}/"
         page = self.request(url).text
 
-        name = text.extr(page, "<h1>", "</h1>").strip()
+        name = self._title(page)
         data = {
             "uploader_id": text.parse_int(user_id),
-            "uploader"   : text.unescape(text.remove_html(
-                name.partition("Uploads by ")[2] or name)),
+            "uploader"   : name.partition("Uploads by ")[2] or name,
         }
-        return self._videos(url, data)
+        return self._videos(url, data, page)
+
+
+class HypnotubeCategoryExtractor(HypnotubeListExtractor):
+    """Extractor for hypnotube categories ("channels")"""
+    subcategory = "category"
+    pattern = BASE_PATTERN + r"/channels/(\d+)/([\w/-]*?)/?(?:$|[?#])"
+    example = "https://hypnotube.com/channels/12/NAME/"
+
+    def items(self):
+        channel_id, path = self.groups
+        url = f"{self.root}/channels/{channel_id}/{path}/"
+        page = self.request(url).text
+
+        data = {
+            "channel_id": text.parse_int(channel_id),
+            "channel"   : self._title(page),
+        }
+        return self._videos(url, data, page)
+
+
+class HypnotubeSearchExtractor(HypnotubeListExtractor):
+    """Extractor for hypnotube video search results"""
+    subcategory = "search"
+    pattern = (BASE_PATTERN + r"/search/videos/([^/?#]+)"
+               r"(?:/(newest|longest|views))?/?(?:$|[?#])")
+    example = "https://hypnotube.com/search/videos/QUERY/"
+    # the site rejects a search page less than 2 seconds after the last one
+    request_interval = (2.5, 3.5)
+
+    def items(self):
+        query, sort = self.groups
+        search = text.unquote(query)
+
+        # result pages only work after a search through the site's form
+        self.request(f"{self.root}/searchgate.php", method="POST",
+                     data={"q": search, "type": "videos"},
+                     allow_redirects=False)
+
+        url = f"{self.root}/search/videos/{query}/"
+        if sort:
+            url += sort + "/"
+        return self._videos(url, {"search_tags": search})
+
+
+class HypnotubeVideosExtractor(HypnotubeListExtractor):
+    """Extractor for hypnotube video listings"""
+    subcategory = "videos"
+    pattern = BASE_PATTERN + r"/videos/?([\w/-]*)(?:\?([^#]*))?"
+    example = "https://hypnotube.com/videos/"
+
+    def items(self):
+        path, query = self.groups
+        url = f"{self.root}/videos/{path}"
+        if path and not url.endswith("/"):
+            url += "/"
+        if query:
+            url = f"{url}?{query}"
+        return self._videos(url, {"search_params": text.parse_query(query)})
