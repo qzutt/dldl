@@ -19,6 +19,7 @@ __tests__ = (
     "duration"   : int,
     "extension"  : "mp4",
     "filename"   : str,
+    "height"     : int,
     "id"         : 122259,
     "slug"       : str,
     "tags"       : list,

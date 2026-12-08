@@ -7,7 +7,7 @@
 """Extractors for https://hypnotube.com/"""
 
 from .common import Extractor, Message
-from .. import text
+from .. import text, util
 
 BASE_PATTERN = r"(?:https?://)?(?:www\.)?hypnotube\.com"
 
@@ -40,8 +40,10 @@ class HypnotubeVideoExtractor(HypnotubeExtractor):
         tags = extr('class="sub-label">Tags:</span>', "</div>")
         categories = extr('class="sub-label">Categories:</span>', "</div>")
 
-        video_url = info.get("contentUrl") or text.unescape(
-            text.extr(page, '<source src="', '"'))
+        video_url, height = self._best_source(page)
+        if not video_url:
+            video_url = info.get("contentUrl") or text.unescape(
+                text.extr(page, '<source src="', '"'))
         stats = info.get("interactionStatistic") or {}
 
         data = {
@@ -58,10 +60,31 @@ class HypnotubeVideoExtractor(HypnotubeExtractor):
                 user_url.rstrip("/").rpartition("-")[2]),
             "tags"       : self._links(tags),
             "categories" : self._links(categories),
+            "height"     : height,
         }
 
         yield Message.Directory, "", data
         yield Message.Url, video_url, text.nameext_from_url(video_url, data)
+
+    def _best_source(self, page):
+        """Return URL and size of the largest video in the player's list
+
+        Logged out, the list has only the 480p version; a logged-in
+        account also gets 720p.
+        """
+        sources = text.extr(page, "sources: [", "]")
+        if not sources:
+            return None, 0
+        try:
+            sources = util.json_loads(f"[{sources}]")
+        except ValueError:
+            return None, 0
+        best = max(
+            (s for s in sources if isinstance(s, dict) and s.get("src")),
+            key=lambda s: text.parse_int(s.get("size")), default=None)
+        if best is None:
+            return None, 0
+        return best["src"], text.parse_int(best.get("size"))
 
     def _links(self, html):
         return [text.unescape(name).strip()
