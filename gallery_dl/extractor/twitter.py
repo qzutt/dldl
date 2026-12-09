@@ -556,7 +556,8 @@ class TwitterExtractor(Extractor):
             content = note["text"]
             entities = note["entity_set"]
         else:
-            content = tget("full_text") or tget("text") or ""
+            content = (tget("full_text") or tget("text") or
+                       tweet.get("details", {}).get("full_text") or "")
             entities = legacy["entities"]
 
         if "author_community_relationship" in tweet:
