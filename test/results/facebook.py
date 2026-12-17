@@ -36,6 +36,7 @@ __tests__ = (
         "https://www.facebook.com/facebook/avatar",
         "https://www.facebook.com/facebook/photos",
         "https://www.facebook.com/facebook/photos_albums",
+        "https://www.facebook.com/facebook/highlights",
     ],
 },
 

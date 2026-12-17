@@ -246,6 +246,115 @@ class FacebookExtractor(Extractor):
 
         return video, audio
 
+    def _iter_json_dicts(self, obj):
+        if isinstance(obj, dict):
+            yield obj
+            for value in obj.values():
+                yield from self._iter_json_dicts(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                yield from self._iter_json_dicts(value)
+
+    def _iter_story_highlights(self, data):
+        for obj in self._iter_json_dicts(data):
+            if (obj.get("__typename") == "StoryHighlightContainer" and
+                    obj.get("id")):
+                yield obj
+
+    def _iter_json_scripts(self, page, needle):
+        for script in text.extract_iter(
+                page, '<script type="application/json"', "</script>"):
+            if needle not in script:
+                continue
+            try:
+                yield util.json_loads(script.partition(">")[2])
+            except Exception:
+                pass
+
+    def _find_json_dict(self, page, needle, *keys):
+        for data in self._iter_json_scripts(page, needle):
+            for obj in self._iter_json_dicts(data):
+                if all(key in obj for key in keys):
+                    return obj
+
+    def parse_story_page(self, page):
+        bucket = self._find_json_dict(
+            page, "unified_stories_with_notes",
+            "unified_stories_with_notes", "story_bucket_owner")
+        if not bucket:
+            return ()
+
+        owner = bucket["story_bucket_owner"] or {}
+        edges = (bucket["unified_stories_with_notes"] or {}).get("edges")
+
+        stories = []
+        for edge in edges or ():
+            node = edge.get("node") or {}
+            message = node.get("message")
+            if isinstance(message, dict):
+                message = message.get("text")
+
+            data = {
+                "set_id"    : bucket.get("id", ""),
+                "title"     : bucket.get("name", ""),
+                "username"  : owner.get("name", ""),
+                "user_id"   : owner.get("id", ""),
+                "user_pfbid": "",
+                "story_id"  : node.get("id", ""),
+                "post_id"   : node.get("post_id", ""),
+                "date"      : self.parse_timestamp(node.get("creation_time")),
+                "caption"   : message or "",
+            }
+
+            for attachment in node.get("attachments") or ():
+                media = attachment.get("media") or {}
+                typename = media.get("__typename")
+                if typename == "Photo":
+                    url = (media.get("image") or {}).get("uri")
+                elif typename == "Video" and self.videos:
+                    url = self._story_video_url(media)
+                else:
+                    continue
+                if not url:
+                    continue
+
+                story = {
+                    **data,
+                    "id"  : media.get("id") or data["post_id"],
+                    "type": typename.lower(),
+                }
+                text.nameext_from_url(url, story)
+
+                if story["extension"] == "avif":
+                    # actual format is in 'stp', e.g. 'stp=dst-jpg_...'
+                    query = text.parse_query(url.partition("?")[2])
+                    stp = query.get("stp", "")
+                    ext = stp.partition("dst-")[2].partition("_")[0]
+                    if ext:
+                        story["extension"] = ext
+
+                if typename == "Video" and self.videos == "ytdl":
+                    url = "ytdl:" + (media.get("permalink_url") or
+                                     f"{self.root}/watch/?v={story['id']}")
+
+                story["url"] = url
+                stories.append(story)
+
+        for num, story in enumerate(stories, 1):
+            story["num"] = num
+            story["count"] = len(stories)
+        return stories
+
+    def _story_video_url(self, media):
+        result = ((media.get("videoDeliveryResponseFragment") or {})
+                  .get("videoDeliveryResponseResult") or {})
+        urls = {}
+        for entry in result.get("progressive_urls") or ():
+            quality = (entry.get("metadata") or {}).get("quality")
+            if quality not in urls and entry.get("progressive_url"):
+                urls[quality] = entry["progressive_url"]
+        return urls.get("HD") or urls.get("SD") or media.get("playable_url")
+
     def photo_page_request_wrapper(self, url, **kwargs):
         LEFT_OFF_TXT = "" if url.endswith("&set=") else (
             "\nYou can use this URL to continue from "
@@ -594,6 +703,112 @@ class FacebookPhotosExtractor(FacebookExtractor):
         return self.extract_set(set_data)
 
 
+class FacebookHighlightsExtractor(FacebookExtractor):
+    """Extractor for Facebook Profile Highlights"""
+    subcategory = "highlights"
+    pattern = (
+        USER_PATTERN + r"/highlights"
+        r"|" + BASE_PATTERN + r"/stories/(\d+)(?:/[^/?#]*)?/?(?:\?[^#]*)?$"
+    )
+    example = "https://www.facebook.com/USERNAME/highlights"
+
+    def items(self):
+        profile, story_id = self.groups
+        if story_id:
+            yield from self._extract_highlight(story_id)
+            return
+
+        page = self.request(f"{self.root}/{profile}").text
+        for highlight in self._extract_profile_highlights(page):
+            yield from self._extract_highlight(highlight["id"])
+
+    def _extract_highlight(self, highlight_id):
+        url = f"{self.root}/stories/{highlight_id}/?source=profile_highlight"
+        page = self.request(url).text
+        for story in self.parse_story_page(page):
+            yield Message.Directory, "", story
+            yield Message.Url, story["url"], story
+
+    def _extract_profile_highlights(self, page):
+        highlights = {}
+
+        for data in self._iter_json_scripts(page, "StoryHighlightContainer"):
+            for highlight in self._iter_story_highlights(data):
+                highlights[highlight["id"]] = highlight
+
+        if highlights:
+            return highlights.values()
+
+        user = self._extract_profile_user(page)
+        user_id = user.get("id", "")
+        dtsg = (text.extr(page, '"DTSGInitialData",[],{"token":"', '"') or
+                text.extr(page, '"DTSGInitData",[],{"token":"', '"'))
+        lsd = text.extr(page, '"LSD",[],{"token":"', '"')
+        if not (user_id and dtsg and lsd):
+            return ()
+
+        # The initial page response only contains the first profile tile
+        # sections and a cursor for the rest, which include the highlights.
+        tile = self._find_json_dict(
+            page, "profile_tile_sections", "profile_tile_sections")
+        cursor = None
+        if tile:
+            page_info = (tile["profile_tile_sections"] or {}).get(
+                "page_info") or {}
+            cursor = page_info.get("end_cursor")
+
+        while True:
+            variables = {
+                "count": 2,
+                "cursor": cursor,
+                "previousProfileId": None,
+                "renderLocation": None,
+                "scale": 1,
+                "id": user_id,
+                "__relay_internal__pv__ProfileCometFeaturedHighlights"
+                "PortraitAspectRatioGKrelayprovider": True,
+            }
+            data = {
+                "av": user_id,
+                "__user": user_id,
+                "__a": "1",
+                "doc_id": "41425989883666391",
+                "fb_api_caller_class": "RelayModern",
+                "fb_api_req_friendly_name":
+                    "ProfileCometTilesFeedPaginationQuery",
+                "fb_dtsg": dtsg,
+                "lsd": lsd,
+                "server_timestamps": "true",
+                "variables": util.json_dumps(variables),
+            }
+            response = self.request(
+                self.root + "/api/graphql/", method="POST", data=data)
+            try:
+                result = util.json_loads(response.text)
+            except Exception:
+                break
+
+            sections = (((result.get("data") or {}).get("node") or {})
+                        .get("profile_tile_sections") or {})
+            for edge in sections.get("edges") or ():
+                section = edge.get("node") or {}
+                if (section.get("profile_tile_section_type") !=
+                        "FEATURED_HIGHLIGHTS"):
+                    continue
+                for highlight in self._iter_story_highlights(section):
+                    highlights[highlight["id"]] = highlight
+
+            page_info = sections.get("page_info") or {}
+            if not page_info.get("has_next_page"):
+                break
+            next_cursor = page_info.get("end_cursor")
+            if not next_cursor or next_cursor == cursor:
+                break
+            cursor = next_cursor
+
+        return highlights.values()
+
+
 class FacebookAvatarExtractor(FacebookExtractor):
     """Extractor for Facebook Profile Avatars"""
     subcategory = "avatar"
@@ -656,4 +871,5 @@ class FacebookUserExtractor(Dispatch, FacebookExtractor):
             (FacebookAvatarExtractor, base + "avatar"),
             (FacebookPhotosExtractor, base + "photos"),
             (FacebookAlbumsExtractor, base + "photos_albums"),
+            (FacebookHighlightsExtractor, base + "highlights"),
         ), ("photos",))
