@@ -14,6 +14,10 @@ USER_PATTERN = (BASE_PATTERN +
                 r"/(?!media/|photo/|photo.php|watch/|permalink.php)"
                 r"(?:profile\.php\?id=|people/[^/?#]+/)?([^/?&#]+)")
 
+QUERIES = (
+    "ProfileCometTilesFeedPaginationQuery",
+)
+
 
 class FacebookExtractor(Extractor):
     """Base class for Facebook extractors"""
@@ -729,6 +733,40 @@ class FacebookHighlightsExtractor(FacebookExtractor):
             yield Message.Directory, "", story
             yield Message.Url, story["url"], story
 
+    def _extract_opname_info(self, opname, page):
+        self.log.debug("Collecting GraphQL parameters")
+
+        opname_map = {}
+        params_map = {}
+        base = "https://static.xx.fbcdn.net/rsrc.php/"
+        opnames = "|".join(QUERIES)
+        docids_pattern = text.re(
+            rf'__d\("({opnames})_facebookRelayOperation",\[\],'
+            rf'\(function\([^)]+\).+?\bexports="([^"]+)')
+        params_pattern = text.re(
+            rf'__d\("({opnames})(?:\.graphql|\$Parameters)",\[([^\]]+)\]')
+
+        for url in util.unique(text.extract_iter(page, base, '"')):
+            url = base + text.unescape(url)
+            if not url.partition("?")[0].endswith(".js"):
+                continue
+            script = self.request(url, interval=False).text
+            for name, docid in docids_pattern.findall(script):
+                opname_map[name] = docid
+            for name, params in params_pattern.findall(script):
+                if not params_map.get(name):
+                    params_map[name] = [
+                        param[1:-15] for param in params.split(",")
+                        if param.endswith('.relayprovider"')
+                    ]
+
+        for name, docid in opname_map.items():
+            opname_map[name] = info = (docid, params_map.get(name))
+            self.cache_update(self._extract_opname_info, name, info,
+                              _exp=86400, _mem=False)
+
+        return opname_map.get(opname, (None, None))
+
     def _extract_profile_highlights(self, page):
         highlights = {}
 
@@ -741,11 +779,18 @@ class FacebookHighlightsExtractor(FacebookExtractor):
 
         user_id = (text.extr(page, '"userID":"', '"') or
                    self._extract_profile_user(page).get("id", ""))
+        viewer_id = (text.extr(page, '"viewerID":"', '"') or
+                     text.extr(page, '"actorID":"', '"') or
+                     self.session.cookies.get("c_user") or user_id)
         dtsg = (text.extr(page, '"DTSGInitialData",[],{"token":"', '"') or
                 text.extr(page, '"DTSGInitData",[],{"token":"', '"'))
         lsd = text.extr(page, '"LSD",[],{"token":"', '"')
         if not (user_id and dtsg and lsd):
             return ()
+
+        rev = text.extr(page, '"server_revision":', ',')
+        hs = text.extr(page, '"haste_session":"', '"')
+        comet_env = text.extr(page, '"comet_env":', ',')
 
         # The initial page response only contains the first profile tile
         # sections and a cursor for the rest, which include the highlights.
@@ -757,6 +802,14 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                 "page_info") or {}
             cursor = page_info.get("end_cursor")
 
+        opname = QUERIES[0]
+        doc_id, params = self.cache(
+            self._extract_opname_info, opname, page, _exp=86400, _mem=False)
+        if not doc_id:
+            self.log.warning("Failed to find GraphQL parameters for %s",
+                             opname)
+            return ()
+
         while True:
             variables = {
                 "count": 2,
@@ -765,22 +818,31 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                 "renderLocation": None,
                 "scale": 1,
                 "id": user_id,
-                "__relay_internal__pv__ProfileCometFeaturedHighlights"
-                "PortraitAspectRatioGKrelayprovider": True,
             }
+            if params:
+                for param in params:
+                    name = f"__relay_internal__pv__{param}relayprovider"
+                    variables.setdefault(name, True)
+
             data = {
-                "av": user_id,
-                "__user": user_id,
+                "av": viewer_id,
+                "__user": viewer_id,
                 "__a": "1",
-                "doc_id": "41425989883666391",
+                "doc_id": doc_id,
                 "fb_api_caller_class": "RelayModern",
-                "fb_api_req_friendly_name":
-                    "ProfileCometTilesFeedPaginationQuery",
+                "fb_api_req_friendly_name": opname,
                 "fb_dtsg": dtsg,
                 "lsd": lsd,
                 "server_timestamps": "true",
                 "variables": util.json_dumps(variables),
             }
+            if rev:
+                data["__rev"] = rev
+            if hs:
+                data["__hs"] = hs
+            if comet_env:
+                data["__comet_req"] = comet_env
+            self.log.debug("%s (%s)", opname, doc_id)
             response = self.request(
                 self.root + "/api/graphql/", method="POST", data=data)
             try:
