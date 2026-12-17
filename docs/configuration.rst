@@ -3657,6 +3657,7 @@ Supported Values
     * ``avatar``
     * ``photos``
     * ``albums``
+    * ``highlights``
 Note
     It is possible to use ``"all"`` instead of listing all values separately.
 

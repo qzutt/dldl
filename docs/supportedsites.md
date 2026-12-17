@@ -559,6 +559,7 @@ Consider all listed sites to potentially be NSFW.
     <td>https://www.facebook.com/</td>
     <td><span title="https://www.facebook.com/USERNAME/photos_albums">Albums</span> |
         <span title="https://www.facebook.com/USERNAME/avatar">Avatars</span> |
+        <span title="https://www.facebook.com/USERNAME/highlights">Highlights</span> |
         <span title="https://www.facebook.com/USERNAME/info">User Profile Information</span> |
         <span title="https://www.facebook.com/photo/?fbid=PHOTO_ID">Photos</span> |
         <span title="https://www.facebook.com/USERNAME/photos">Profile Photos</span> |
