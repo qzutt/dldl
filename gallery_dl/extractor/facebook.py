@@ -739,8 +739,8 @@ class FacebookHighlightsExtractor(FacebookExtractor):
         if highlights:
             return highlights.values()
 
-        user = self._extract_profile_user(page)
-        user_id = user.get("id", "")
+        user_id = (text.extr(page, '"userID":"', '"') or
+                   self._extract_profile_user(page).get("id", ""))
         dtsg = (text.extr(page, '"DTSGInitialData",[],{"token":"', '"') or
                 text.extr(page, '"DTSGInitData",[],{"token":"', '"'))
         lsd = text.extr(page, '"LSD",[],{"token":"', '"')
