@@ -6,22 +6,21 @@
 
 """Extractors for https://www.facebook.com/"""
 
+import pickle
+import time
 from .common import Extractor, Message, Dispatch
-from .. import text, util
+from .. import cache, text, util
 
 BASE_PATTERN = r"(?:https?://)?(?:[\w-]+\.)?facebook\.com"
 USER_PATTERN = (BASE_PATTERN +
                 r"/(?!media/|photo/|photo.php|watch/|permalink.php)"
                 r"(?:profile\.php\?id=|people/[^/?#]+/)?([^/?&#]+)")
 
-QUERIES = (
-    "ProfileCometTilesFeedPaginationQuery",
-    "ProfileCometFeaturedHighlightsViewPaginationQuery",
-)
-
+QUERY_TILES = "ProfileCometTilesFeedPaginationQuery"
+QUERY_HIGHLIGHTS = "ProfileCometFeaturedHighlightsViewPaginationQuery"
+QUERIES = (QUERY_TILES, QUERY_HIGHLIGHTS)
 QUERY_MODULES = {
-    "ProfileCometFeaturedHighlightsViewPaginationQuery":
-        "ProfileCometTileFeaturedHighlightsView.react",
+    QUERY_HIGHLIGHTS: "ProfileCometTileFeaturedHighlightsView.react",
 }
 
 
@@ -50,6 +49,7 @@ class FacebookExtractor(Extractor):
         self.videos = self.config("videos", True)
         self.author_followups = self.config("author-followups", False)
         self._detect_jump = True
+        self._opname_cache = {}
 
     def decode_all(self, txt):
         return text.unescape(
@@ -744,8 +744,9 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                    self._extract_profile_user(page).get("id", ""))
         viewer_id = (text.extr(page, '"viewerID":"', '"') or
                      text.extr(page, '"actorID":"', '"') or
-                     self.session.cookies.get("c_user") or user_id)
+                     self.cookies.get("c_user") or user_id)
         return {
+            "page"      : page,
             "user_id"   : user_id,
             "viewer_id" : viewer_id,
             "dtsg"      : (
@@ -758,9 +759,42 @@ class FacebookHighlightsExtractor(FacebookExtractor):
             "comet_env" : text.extr(page, '"comet_env":', ","),
         }
 
-    def _extract_opname_info(self, opname, page):
+    def _parse_json(self, content):
+        if (pos := content.find("{")) > 0:
+            content = content[pos:]
+        try:
+            return util.json_loads(content)
+        except Exception:
+            return None
+
+    def _opname_info(self, ctx, opname):
+        if info := self._opname_cache.get(opname):
+            return info
+
+        key = (f"{self._extract_opname_info.__module__}."
+               f"{self._extract_opname_info.__name__}-{opname}")
+        if db := cache.database():
+            row = db.execute(
+                "SELECT value, expires FROM data WHERE key=? LIMIT 1",
+                (key,)).fetchone()
+            if row and (not row[1] or row[1] > int(time.time())):
+                info = pickle.loads(row[0])
+                if info and info[0]:
+                    self._opname_cache[opname] = info
+                    return info
+
+        found = self._extract_opname_info(ctx, opname)
+        for name, info in found.items():
+            if info[0]:
+                self._opname_cache[name] = info
+                self.cache_update(self._extract_opname_info, name, info,
+                                  _exp=86400, _mem=False)
+        return found.get(opname, (None, None))
+
+    def _extract_opname_info(self, ctx, opname):
         self.log.debug("Collecting GraphQL parameters")
 
+        page = ctx["page"]
         opname_map = {}
         params_map = {}
         scanned = set()
@@ -776,22 +810,11 @@ class FacebookHighlightsExtractor(FacebookExtractor):
             for name, docid in docids_pattern.findall(script):
                 opname_map[name] = docid
             for name, params in params_pattern.findall(script):
-                if not params_map.get(name):
+                if name not in params_map:
                     params_map[name] = [
                         param[1:-15] for param in params.split(",")
                         if param.endswith('.relayprovider"')
                     ]
-
-        def iter_srcs(obj):
-            if isinstance(obj, dict):
-                for key, value in obj.items():
-                    if key == "src" and isinstance(value, str):
-                        yield value
-                    else:
-                        yield from iter_srcs(value)
-            elif isinstance(obj, list):
-                for value in obj:
-                    yield from iter_srcs(value)
 
         def scan_url(url):
             path = url.partition("?")[0]
@@ -800,13 +823,16 @@ class FacebookHighlightsExtractor(FacebookExtractor):
             scanned.add(path)
             parse_script(self.request(url, interval=False).text)
 
+        def found():
+            return opname in opname_map and opname in params_map
+
         for chunk in util.unique(text.extract_iter(page, base, '"')):
             scan_url(base + text.unescape(chunk))
+            if found():
+                break
 
         module = QUERY_MODULES.get(opname)
-        if module and not (opname in opname_map and
-                           params_map.get(opname) is not None):
-            ctx = self._graphql_context(page)
+        if module and not found():
             params = {
                 "modules": module,
                 "__aaid": "0",
@@ -824,36 +850,25 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                 params["__comet_req"] = ctx["comet_env"]
 
             response = self.request(
-                self.root + "/ajax/bootloader-endpoint/",
-                params=params, interval=False)
-            content = response.text
-            if (pos := content.find("{")) > 0:
-                content = content[pos:]
-            try:
-                data = util.json_loads(content)
-            except Exception:
-                data = None
+                self.root + "/ajax/bootloader-endpoint/", params=params)
+            data = self._parse_json(response.text)
             if data:
-                for url in util.unique(iter_srcs(data)):
+                urls = (
+                    obj["src"] for obj in self._iter_json_dicts(data)
+                    if isinstance(obj.get("src"), str)
+                )
+                for url in util.unique(urls):
                     scan_url(text.unescape(url))
-                    if (opname in opname_map and
-                            params_map.get(opname) is not None):
+                    if found():
                         break
 
-        for name, docid in opname_map.items():
-            opname_map[name] = info = (docid, params_map.get(name))
-            self.cache_update(self._extract_opname_info, name, info,
-                              _exp=86400, _mem=False)
+        return {
+            name: (docid, params_map.get(name))
+            for name, docid in opname_map.items()
+        }
 
-        return opname_map.get(opname, (None, None))
-
-    def _call_graphql(self, page, opname, variables):
-        ctx = self._graphql_context(page)
-        if not (ctx["user_id"] and ctx["dtsg"] and ctx["lsd"]):
-            return None
-
-        doc_id, params = self.cache(
-            self._extract_opname_info, opname, page, _exp=86400, _mem=False)
+    def _call_graphql(self, ctx, opname, variables):
+        doc_id, params = self._opname_info(ctx, opname)
         if not doc_id:
             self.log.warning("Failed to find GraphQL parameters for %s",
                              opname)
@@ -884,14 +899,51 @@ class FacebookHighlightsExtractor(FacebookExtractor):
             data["__comet_req"] = ctx["comet_env"]
 
         self.log.debug("%s (%s)", opname, doc_id)
-        content = self.request(
-            self.root + "/api/graphql/", method="POST", data=data).text
-        if (pos := content.find("{")) > 0:
-            content = content[pos:]
-        try:
-            return util.json_loads(content)
-        except Exception:
-            return None
+        response = self.request(
+            self.root + "/api/graphql/", method="POST", data=data)
+        return self._parse_json(response.text)
+
+    def _paginate_graphql(self, ctx, opname, variables, *keys):
+        while True:
+            result = self._call_graphql(ctx, opname, variables)
+            if not result:
+                return
+
+            data = result.get("data") or {}
+            for key in keys:
+                data = (data or {}).get(key) or {}
+
+            yield data
+
+            page_info = data.get("page_info") or {}
+            if not page_info.get("has_next_page"):
+                return
+            cursor = page_info.get("end_cursor")
+            if not cursor or cursor == variables.get("cursor"):
+                return
+            variables["cursor"] = cursor
+
+    def _extract_view_highlights(self, ctx, view, highlights):
+        renderer = view.get("view_style_renderer") or {}
+        items = (renderer.get("view") or {}).get(
+            "profile_tile_items") or {}
+        page_info = items.get("page_info") or {}
+        view_id = view.get("id")
+        cursor = page_info.get("end_cursor")
+        if not (view_id and cursor and page_info.get("has_next_page")):
+            return
+
+        variables = {
+            "count": 3,
+            "cursor": cursor,
+            "id": view_id,
+            "scale": 1,
+        }
+        for items_page in self._paginate_graphql(
+                ctx, QUERY_HIGHLIGHTS, variables,
+                "node", "profile_tile_items"):
+            for highlight in self._iter_story_highlights(items_page):
+                highlights[highlight["id"]] = highlight
 
     def _extract_profile_highlights(self, page):
         highlights = {}
@@ -917,21 +969,17 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                 "page_info") or {}
             cursor = page_info.get("end_cursor")
 
-        tile_opname, highlights_opname = QUERIES
-        while True:
-            result = self._call_graphql(page, tile_opname, {
-                "count": 2,
-                "cursor": cursor,
-                "previousProfileId": None,
-                "renderLocation": None,
-                "scale": 1,
-                "id": ctx["user_id"],
-            })
-            if not result:
-                break
-
-            sections = (((result.get("data") or {}).get("node") or {})
-                        .get("profile_tile_sections") or {})
+        variables = {
+            "count": 2,
+            "cursor": cursor,
+            "previousProfileId": None,
+            "renderLocation": None,
+            "scale": 1,
+            "id": ctx["user_id"],
+        }
+        for sections in self._paginate_graphql(
+                ctx, QUERY_TILES, variables,
+                "node", "profile_tile_sections"):
             for edge in sections.get("edges") or ():
                 section = edge.get("node") or {}
                 if (section.get("profile_tile_section_type") !=
@@ -944,47 +992,10 @@ class FacebookHighlightsExtractor(FacebookExtractor):
                 views = (section.get("profile_tile_views") or {}).get(
                     "nodes") or ()
                 for view in views:
-                    renderer = view.get("view_style_renderer") or {}
-                    items = (renderer.get("view") or {}).get(
-                        "profile_tile_items") or {}
-                    items_info = items.get("page_info") or {}
-                    if not items_info.get("has_next_page"):
-                        continue
-
-                    view_id = view.get("id")
-                    next_cursor = items_info.get("end_cursor")
-                    while view_id and next_cursor:
-                        result = self._call_graphql(page, highlights_opname, {
-                            "count": 3,
-                            "cursor": next_cursor,
-                            "id": view_id,
-                            "scale": 1,
-                        })
-                        if not result:
-                            break
-
-                        items = (((result.get("data") or {}).get("node")
-                                  or {}).get("profile_tile_items") or {})
-                        for highlight in self._iter_story_highlights(items):
-                            highlights[highlight["id"]] = highlight
-
-                        items_info = items.get("page_info") or {}
-                        if not items_info.get("has_next_page"):
-                            break
-                        next_cursor2 = items_info.get("end_cursor")
-                        if not next_cursor2 or next_cursor2 == next_cursor:
-                            break
-                        next_cursor = next_cursor2
-
-            page_info = sections.get("page_info") or {}
-            if not page_info.get("has_next_page"):
-                break
-            next_cursor = page_info.get("end_cursor")
-            if not next_cursor or next_cursor == cursor:
-                break
-            cursor = next_cursor
+                    self._extract_view_highlights(ctx, view, highlights)
 
         return highlights.values()
+
 
 class FacebookAvatarExtractor(FacebookExtractor):
     """Extractor for Facebook Profile Avatars"""
