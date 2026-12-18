@@ -377,38 +377,41 @@ def build_parser():
     output.add_argument(
         "-g", "--get-urls",
         dest="list_urls", action="count",
-        help="Print URLs instead of downloading",
+        help="Do not download any files: print file URLs",
     )
     output.add_argument(
         "-G", "--resolve-urls",
         dest="list_urls", action="store_const", const=128,
-        help="Print URLs instead of downloading; resolve intermediary URLs",
+        help="Do not download any files: print file URLs, "
+             "resolving intermediary URLs",
     )
     output.add_argument(
         "-j", "--dump-json",
         dest="dump_json", action="count",
-        help="Print JSON information",
+        help="Do not download any files: print JSON information",
     )
     output.add_argument(
         "-J", "--resolve-json",
         dest="dump_json", action="store_const", const=128,
-        help="Print JSON information; resolve intermediary URLs",
+        help="Do not download any files: print JSON information, "
+             "resolving intermediary URLs",
     )
     output.add_argument(
         "-s", "--simulate",
         dest="jobtype", action="store_const", const=job.SimulationJob,
-        help="Simulate data extraction; do not download anything",
+        help="Do not download any files: print file names"
     )
     output.add_argument(
         "-E", "--extractor-info",
         dest="jobtype", action="store_const", const=job.InfoJob,
-        help="Print extractor defaults and settings",
+        help="Do not download any files: print some default and "
+             "custom settings for the extractor",
     )
     output.add_argument(
         "-K", "--list-keywords",
         dest="jobtype", action="store_const", const=job.KeywordJob,
-        help=("Print a list of available keywords and example values "
-              "for the given URLs"),
+        help="Do not download any files: print a list of available "
+             "keywords and example values for the given URLs",
     )
     output.add_argument(
         "-e", "--error-file",
@@ -563,7 +566,7 @@ def build_parser():
     downloader.add_argument(
         "--no-download",
         dest="download", nargs=0, action=ConfigConstAction, const=False,
-        help=("Do not download any files")
+        help=("Do not download any files: perform all other operations")
     )
 
     sleep = parser.add_argument_group("Sleep Options")
